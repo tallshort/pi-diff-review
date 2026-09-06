@@ -127,6 +127,7 @@ export class ReviewComponent {
   private annotatedRowsInlineAnnotationsVisible = true;
   private annotatedRowsVisibleExplanationCount = 0;
   private annotatedRowByLineIndex?: number[];
+  private annotatedRowsFocusedFilePath?: string;
 
   constructor(
     private tui: ReviewTui,
@@ -317,7 +318,7 @@ export class ReviewComponent {
         this.clearSelection();
       } else if (this.focusedFilePath) {
         this.focusedFilePath = undefined;
-        this.highlightedLineCache.clear();
+        this.invalidateHighlightsForVisibilityChange();
         this.invalidateAnnotatedRows();
         this.tui.requestRender(true);
       } else {
@@ -503,7 +504,7 @@ export class ReviewComponent {
     selectedLine?: ReviewLine,
     workspaceSummary?: WorkspaceCommentSummary,
   ): string {
-    const visibleLineCount = this.getVisibleLineIndexes().length;
+    const visibleLineCount = this.getVisibleLineCount();
     const summaryCount = this.explanationController.explanations.size;
     const reviewedOverlayCount = this.lines.filter(
       (line) => line.reviewedOverlay,
@@ -695,12 +696,12 @@ export class ReviewComponent {
       this.annotatedRowsLineWrapEnabled === this.lineWrapEnabled &&
       this.annotatedRowsInlineAnnotationsVisible ===
         this.inlineAnnotationsVisible &&
-      this.annotatedRowsVisibleExplanationCount ===
-        this.visibleExplanationKeys.size &&
+      this.visibleExplanationKeys.size ===
+        this.annotatedRowsVisibleExplanationCount &&
       this.visibleExplanationKeys.size === 0 &&
       !this.askInputMode &&
       !this.askScope &&
-      this.focusedFilePath == null
+      this.annotatedRowsFocusedFilePath === this.focusedFilePath
     ) {
       return this.annotatedRows;
     }
@@ -726,6 +727,7 @@ export class ReviewComponent {
     this.annotatedRowsInlineAnnotationsVisible = this.inlineAnnotationsVisible;
     this.annotatedRowsVisibleExplanationCount =
       this.visibleExplanationKeys.size;
+    this.annotatedRowsFocusedFilePath = this.focusedFilePath;
     this.annotatedRowByLineIndex = rowByLineIndex;
     return rows;
   }
@@ -876,6 +878,14 @@ export class ReviewComponent {
     lineIndex: number,
     width: number,
   ): void {
+    if (
+      this.visibleExplanationKeys.size === 0 &&
+      !this.askInputMode &&
+      !this.askScope
+    ) {
+      return;
+    }
+
     const scope = getCurrentHunkScope(this.lines, lineIndex);
     if (!scope) return;
 
@@ -1134,6 +1144,29 @@ export class ReviewComponent {
     }
 
     return rows.slice(0, height);
+  }
+
+  private getFocusedFileSection(): ReviewFileSection | undefined {
+    if (!this.focusedFilePath) return undefined;
+    const sectionIndex = this.fileIndex.sectionIndexByLine[this.selected];
+    const selectedSection =
+      sectionIndex == null || sectionIndex < 0
+        ? undefined
+        : this.fileIndex.sections[sectionIndex];
+    if (selectedSection?.filePath === this.focusedFilePath) {
+      return selectedSection;
+    }
+    return this.fileIndex.sections.find(
+      (section) => section.filePath === this.focusedFilePath,
+    );
+  }
+
+  private getVisibleLineCount(): number {
+    const focusedFile = this.getFocusedFileSection();
+    if (focusedFile) {
+      return focusedFile.endLineIndex - focusedFile.startLineIndex + 1;
+    }
+    return this.lines.length;
   }
 
   private getVisibleFileSections(): ReviewFileSection[] {
@@ -1462,6 +1495,10 @@ export class ReviewComponent {
     this.invalidateAnnotatedRows();
   }
 
+  private invalidateHighlightsForVisibilityChange(): void {
+    if (this.search.query) this.highlightedLineCache.clear();
+  }
+
   dispose(): void {
     this.explanationController.dispose();
     this.clearAsk();
@@ -1502,6 +1539,19 @@ export class ReviewComponent {
   }
 
   private move(delta: number): void {
+    const focusedFile = this.focusedFilePath
+      ? this.getFocusedFileSection()
+      : undefined;
+    if (focusedFile) {
+      const next = Math.max(
+        focusedFile.startLineIndex,
+        Math.min(focusedFile.endLineIndex, this.selected + delta),
+      );
+      if (!this.navigation.setSelected(next)) return;
+      this.tui.requestRender();
+      return;
+    }
+
     const visible = this.getVisibleLineIndexes();
     if (visible.length === 0) return;
     this.ensureSelectedVisible();
@@ -1540,11 +1590,11 @@ export class ReviewComponent {
     if (!next) return;
     if (this.focusedFilePath && this.focusedFilePath !== next.filePath) {
       this.focusedFilePath = next.filePath;
-      this.highlightedLineCache.clear();
+      this.invalidateHighlightsForVisibilityChange();
       this.invalidateAnnotatedRows();
     }
     this.navigation.jumpToIndex(next.firstCommentableLineIndex);
-    this.tui.requestRender(true);
+    this.tui.requestRender();
   }
 
   private toggleCurrentFileFocus(): void {
@@ -1553,7 +1603,7 @@ export class ReviewComponent {
     this.focusedFilePath =
       this.focusedFilePath === current.filePath ? undefined : current.filePath;
     this.ensureSelectedVisible();
-    this.highlightedLineCache.clear();
+    this.invalidateHighlightsForVisibilityChange();
     this.invalidateAnnotatedRows();
     this.tui.requestRender(true);
   }

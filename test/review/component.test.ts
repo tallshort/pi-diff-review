@@ -92,10 +92,11 @@ function createComponent(
     ) => void;
     theme?: ReviewTheme;
     onMarkReviewed?: (reviewedLines: ReviewLine[]) => void;
+    renderRequests?: boolean[];
   } = {},
 ): ReviewComponent {
   const tui: ReviewTui = {
-    requestRender: () => undefined,
+    requestRender: (force) => options.renderRequests?.push(force ?? false),
     terminal: { rows: 24, columns: 100 },
   };
   const theme: ReviewTheme =
@@ -452,6 +453,18 @@ describe("ReviewComponent", () => {
     assert.equal((component as any).selected, 2);
   });
 
+  it("uses an incremental render when jumping between files", () => {
+    const renderRequests: boolean[] = [];
+    const component = createComponent(buildMultiFileLines(), {
+      renderRequests,
+    });
+
+    (component as any).selected = 2;
+    component.handleInput("]");
+
+    assert.equal(renderRequests.at(-1), false);
+  });
+
   it("switches the focused file with bracket keys", () => {
     const component = createComponent(buildMultiFileLines());
 
@@ -471,6 +484,47 @@ describe("ReviewComponent", () => {
     output = component.render(100).join("\n");
     assert.match(output, /src\/a\.ts/);
     assert.doesNotMatch(output, /src\/b\.ts/);
+  });
+
+  it("keeps syntax highlighting cached when switching focused files", () => {
+    const component = createComponent(buildMultiFileLines());
+
+    component.render(100);
+    const cache = (component as any).highlightedLineCache as Map<
+      string,
+      string
+    >;
+    const initialSize = cache.size;
+
+    (component as any).selected = 2;
+    component.handleInput("f");
+    component.handleInput("]");
+    component.render(100);
+
+    assert.equal(cache.size, initialSize);
+  });
+
+  it("caches focused rows while navigating without rebuilding visible indexes", () => {
+    const component = createComponent(buildMultiFileLines());
+
+    (component as any).selected = 2;
+    component.handleInput("f");
+    component.render(100);
+    const cachedRows = (component as any).annotatedRows;
+    (component as any).getVisibleLineIndexes = () => {
+      throw new Error(
+        "focused navigation should not build visible line indexes",
+      );
+    };
+    (component as any).fileIndex.sections.find = () => {
+      throw new Error("focused navigation should use the selected section");
+    };
+
+    component.handleInput("k");
+    assert.equal((component as any).selected, 1);
+    component.render(100);
+
+    assert.strictEqual((component as any).annotatedRows, cachedRows);
   });
 
   it("renders a toggleable file sidebar with the current file highlighted", () => {

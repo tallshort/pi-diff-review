@@ -157,7 +157,8 @@ async function openReview(
 
   const explanations = getCachedExplanations(ctx, options.cacheKey);
   const ask = getCachedAsk(ctx, options.cacheKey);
-  const summary = () => workspaceStore.summarize(options.reviewLines);
+  let workspaceSummary = workspaceStore.summarize(options.reviewLines);
+  const summary = () => workspaceSummary;
 
   if (cachedComments.size > 0) {
     ctx.ui.notify(
@@ -175,7 +176,7 @@ async function openReview(
     ctx.ui.notify("Restored cached ask answer.", "info");
   }
 
-  const initialSummary = summary();
+  const initialSummary = workspaceSummary;
   if (initialSummary.hiddenInCurrentFiles > 0 || initialSummary.elsewhere > 0) {
     ctx.ui.notify(
       [
@@ -223,6 +224,7 @@ async function openReview(
             options.reviewLines,
             updatedComments.values(),
           );
+          workspaceSummary = workspaceStore.summarize(options.reviewLines);
         },
         explanations,
         (updatedExplanations) => {
