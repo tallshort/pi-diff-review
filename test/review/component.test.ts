@@ -178,6 +178,15 @@ describe("ReviewComponent", () => {
     assert.equal((component as any).selected, 10);
   });
 
+  it("lazily builds only visible rows on the initial unified render", () => {
+    const component = createComponent(buildLines(100));
+
+    component.render(100);
+
+    assert.equal((component as any).annotatedRows, undefined);
+    assert.ok((component as any).highlightedLineCache.size < 100);
+  });
+
   it("renders the ask editor inline at the selected line", () => {
     const component = createComponent(buildLines(6));
 

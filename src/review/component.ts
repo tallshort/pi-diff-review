@@ -128,6 +128,7 @@ export class ReviewComponent {
   private annotatedRowsVisibleExplanationCount = 0;
   private annotatedRowByLineIndex?: number[];
   private annotatedRowsFocusedFilePath?: string;
+  private readonly unifiedDisplayRowBySection: number[];
 
   constructor(
     private tui: ReviewTui,
@@ -154,6 +155,12 @@ export class ReviewComponent {
     );
     this.lines.forEach((line, index) => this.lineIndexById.set(line.id, index));
     this.fileIndex = buildReviewFileIndex(this.lines);
+    let displayRow = 0;
+    this.unifiedDisplayRowBySection = this.fileIndex.sections.map((section) => {
+      const start = displayRow;
+      displayRow += section.endLineIndex - section.startLineIndex + 2;
+      return start;
+    });
     this.search = new ReviewSearchState(this.lines, (lineIndex) =>
       this.isLineVisible(lineIndex),
     );
@@ -637,6 +644,9 @@ export class ReviewComponent {
   }
 
   private renderAnnotatedDiffRows(width: number, height: number): string[] {
+    if (this.canRenderLazyUnifiedRows()) {
+      return this.renderLazyUnifiedRows(width, height);
+    }
     const rows = this.getAnnotatedRows(width);
     const output: string[] = [];
 
@@ -683,6 +693,70 @@ export class ReviewComponent {
     }
 
     return output;
+  }
+
+  private canRenderLazyUnifiedRows(): boolean {
+    return (
+      this.focusedFilePath == null &&
+      this.diffRenderMode === "unified" &&
+      !this.lineWrapEnabled &&
+      this.comments.size === 0 &&
+      !this.editMode &&
+      this.visibleExplanationKeys.size === 0 &&
+      !this.askInputMode &&
+      !this.askScope
+    );
+  }
+
+  private renderLazyUnifiedRows(width: number, height: number): string[] {
+    const output: string[] = [];
+    const selection = this.getSelectionBounds();
+    for (let row = 0; row < height; row++) {
+      const displayRow = this.scrollTop + row;
+      const sectionIndex = this.getUnifiedSectionIndexAt(displayRow);
+      if (sectionIndex == null) {
+        output.push(" ".repeat(width));
+        continue;
+      }
+      const section = this.fileIndex.sections[sectionIndex]!;
+      const sectionStart = this.unifiedDisplayRowBySection[sectionIndex]!;
+      if (displayRow === sectionStart) {
+        output.push(this.renderFileHeaderRow(section, width));
+        continue;
+      }
+      const lineIndex = section.startLineIndex + displayRow - sectionStart - 1;
+      const line = this.lines[lineIndex]!;
+      output.push(
+        this.renderDiffLine(
+          line,
+          lineIndex,
+          0,
+          width,
+          lineIndex === this.selected,
+          selection,
+        ),
+      );
+    }
+    return output;
+  }
+
+  private getUnifiedSectionIndexAt(displayRow: number): number | undefined {
+    let low = 0;
+    let high = this.unifiedDisplayRowBySection.length - 1;
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      const start = this.unifiedDisplayRowBySection[middle]!;
+      const section = this.fileIndex.sections[middle]!;
+      const end = start + section.endLineIndex - section.startLineIndex + 1;
+      if (displayRow < start) {
+        high = middle - 1;
+      } else if (displayRow > end) {
+        low = middle + 1;
+      } else {
+        return middle;
+      }
+    }
+    return undefined;
   }
 
   private getAnnotatedRows(width: number): AnnotatedDiffRow[] {
@@ -1894,11 +1968,35 @@ export class ReviewComponent {
   }
 
   private getSelectedDisplayRow(width: number): number {
+    if (this.canRenderLazyUnifiedRows()) {
+      const sectionIndex = this.fileIndex.sectionIndexByLine[this.selected];
+      if (sectionIndex != null && sectionIndex >= 0) {
+        const section = this.fileIndex.sections[sectionIndex]!;
+        return (
+          this.unifiedDisplayRowBySection[sectionIndex]! +
+          this.selected -
+          section.startLineIndex +
+          1
+        );
+      }
+      return 0;
+    }
     this.getAnnotatedRows(width);
     return this.annotatedRowByLineIndex?.[this.selected] ?? 0;
   }
 
   private getDisplayRowCount(width: number): number {
+    if (this.canRenderLazyUnifiedRows()) {
+      const lastSection = this.fileIndex.sections.length - 1;
+      if (lastSection < 0) return 0;
+      const section = this.fileIndex.sections[lastSection]!;
+      return (
+        this.unifiedDisplayRowBySection[lastSection]! +
+        section.endLineIndex -
+        section.startLineIndex +
+        2
+      );
+    }
     return this.getAnnotatedRows(width).length;
   }
 
