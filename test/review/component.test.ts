@@ -536,6 +536,14 @@ describe("ReviewComponent", () => {
     assert.strictEqual((component as any).annotatedRows, cachedRows);
   });
 
+  it("sizes the file sidebar as a percentage of the terminal width", () => {
+    const component = createComponent(buildMultiFileLines());
+
+    assert.equal((component as any).getFileSidebarWidth(59), 0);
+    assert.equal((component as any).getFileSidebarWidth(120), 30);
+    assert.equal((component as any).getFileSidebarWidth(200), 50);
+  });
+
   it("renders a toggleable file sidebar with the current file highlighted", () => {
     const component = createComponent(buildMultiFileLines(), {
       theme: {
