@@ -362,6 +362,7 @@ describe("ReviewComponent", () => {
           text: "diff --git a/src/example.ts b/src/example.ts",
           filePath: "src/example.ts",
           commentable: false,
+          reviewedOverlay: true,
         },
         {
           id: "turn-line",
@@ -383,8 +384,16 @@ describe("ReviewComponent", () => {
 
     (component as any).selected = 0;
     const output = component.render(100).join("\n");
+    for (const line of (component as any).lines) {
+      Object.defineProperty(line, "reviewedOverlay", {
+        configurable: true,
+        get: () => {
+          throw new Error("header rendering should use the cached count");
+        },
+      });
+    }
 
-    assert.match((component as any).getHeaderText(), /1 reviewed/);
+    assert.match((component as any).getHeaderText(), /2 reviewed/);
     assert.match(output, /\x1b\[48;2;38;68;92m/);
     assert.doesNotMatch(output, /<bg:toolSuccessBg>/);
   });
@@ -400,6 +409,7 @@ describe("ReviewComponent", () => {
           filePath: "src/example.ts",
           commentable: false,
           hunkLabel: "@@ -1 +1 @@",
+          reviewedOverlay: true,
         },
         {
           id: "changed-line-1",
@@ -437,6 +447,7 @@ describe("ReviewComponent", () => {
 
     component.handleInput("M");
 
+    assert.match((component as any).getHeaderText(), /2 reviewed/);
     assert.equal((component as any).lines[1].reviewedOverlay, true);
     assert.equal((component as any).lines[3].reviewedOverlay, undefined);
     assert.deepEqual(
@@ -446,6 +457,7 @@ describe("ReviewComponent", () => {
 
     component.handleInput("M");
 
+    assert.doesNotMatch((component as any).getHeaderText(), /reviewed/);
     assert.equal((component as any).lines[1].reviewedOverlay, false);
     assert.deepEqual(persisted, []);
   });

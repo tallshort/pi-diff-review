@@ -129,6 +129,7 @@ export class ReviewComponent {
   private annotatedRowByLineIndex?: number[];
   private annotatedRowsFocusedFilePath?: string;
   private readonly unifiedDisplayRowBySection: number[];
+  private reviewedOverlayCount: number;
 
   constructor(
     private tui: ReviewTui,
@@ -155,6 +156,9 @@ export class ReviewComponent {
     );
     this.lines.forEach((line, index) => this.lineIndexById.set(line.id, index));
     this.fileIndex = buildReviewFileIndex(this.lines);
+    this.reviewedOverlayCount = this.lines.filter(
+      (line) => line.reviewedOverlay,
+    ).length;
     let displayRow = 0;
     this.unifiedDisplayRowBySection = this.fileIndex.sections.map((section) => {
       const start = displayRow;
@@ -513,11 +517,10 @@ export class ReviewComponent {
   ): string {
     const visibleLineCount = this.getVisibleLineCount();
     const summaryCount = this.explanationController.explanations.size;
-    const reviewedOverlayCount = this.lines.filter(
-      (line) => line.reviewedOverlay,
-    ).length;
     const reviewedOverlayText =
-      reviewedOverlayCount > 0 ? ` • ${reviewedOverlayCount} reviewed` : "";
+      this.reviewedOverlayCount > 0
+        ? ` • ${this.reviewedOverlayCount} reviewed`
+        : "";
     const base = `${visibleLineCount}/${this.lines.length} lines • ${this.fileIndex.sections.length} files • ${this.comments.size} comments • ${summaryCount} summaries${reviewedOverlayText}${this.formatWorkspaceSummary(workspaceSummary)}`;
 
     if (this.editMode) {
@@ -1500,12 +1503,13 @@ export class ReviewComponent {
 
     const hunkLines = this.lines.slice(range.start, range.end + 1);
     if (areAllChangedLinesReviewed(hunkLines)) {
-      clearReviewedOverlay(hunkLines);
+      this.reviewedOverlayCount -= clearReviewedOverlay(hunkLines);
     } else {
-      markChangedLinesReviewed(hunkLines);
+      this.reviewedOverlayCount += markChangedLinesReviewed(hunkLines);
     }
 
-    this.onMarkReviewed(getReviewedLines(this.lines));
+    const reviewedLines = getReviewedLines(this.lines);
+    this.onMarkReviewed(reviewedLines);
     this.invalidateAnnotatedRows();
     this.tui.requestRender(true);
   }
