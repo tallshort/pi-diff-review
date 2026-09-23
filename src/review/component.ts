@@ -1183,7 +1183,7 @@ export class ReviewComponent {
     const current = this.getCurrentFileSection()?.filePath;
     const currentIndex = Math.max(
       0,
-      files.findIndex((file) => file.filePath === current),
+      this.fileIndex.sectionIndexByLine[this.selected] ?? 0,
     );
     const visibleHeight = Math.max(0, height);
     const maxScrollTop = Math.max(0, files.length - visibleHeight);
@@ -1650,10 +1650,7 @@ export class ReviewComponent {
   private jumpFile(direction: 1 | -1): void {
     const files = this.fileIndex.sections;
     if (files.length === 0) return;
-    const current = this.getCurrentFileSection();
-    const currentIndex = current
-      ? files.findIndex((file) => file.filePath === current.filePath)
-      : -1;
+    const currentIndex = this.fileIndex.sectionIndexByLine[this.selected] ?? -1;
     const nextIndex =
       currentIndex >= 0
         ? Math.max(0, Math.min(files.length - 1, currentIndex + direction))

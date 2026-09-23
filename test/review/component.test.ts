@@ -187,6 +187,18 @@ describe("ReviewComponent", () => {
     assert.ok((component as any).highlightedLineCache.size < 100);
   });
 
+  it("renders all visible multi-file rows in lazy unified mode", () => {
+    const component = createComponent(buildMultiFileLines());
+
+    const output = component.render(100).join("\n");
+
+    assert.equal((component as any).annotatedRows, undefined);
+    assert.match(output, /src\/a\.ts/);
+    assert.match(output, / alpha/);
+    assert.match(output, /src\/b\.ts/);
+    assert.match(output, / beta/);
+  });
+
   it("renders the ask editor inline at the selected line", () => {
     const component = createComponent(buildLines(6));
 
@@ -528,12 +540,27 @@ describe("ReviewComponent", () => {
     (component as any).fileIndex.sections.find = () => {
       throw new Error("focused navigation should use the selected section");
     };
-
+    (component as any).fileIndex.sections.findIndex = () => {
+      throw new Error("file navigation should use the selected section index");
+    };
     component.handleInput("k");
     assert.equal((component as any).selected, 1);
     component.render(100);
 
     assert.strictEqual((component as any).annotatedRows, cachedRows);
+  });
+
+  it("uses the selected section index when jumping between files", () => {
+    const component = createComponent(buildMultiFileLines());
+
+    (component as any).selected = 2;
+    (component as any).fileIndex.sections.findIndex = () => {
+      throw new Error("file navigation should not scan sections");
+    };
+
+    component.handleInput("]");
+
+    assert.equal((component as any).selected, 5);
   });
 
   it("sizes the file sidebar as a percentage of the terminal width", () => {
@@ -542,6 +569,22 @@ describe("ReviewComponent", () => {
     assert.equal((component as any).getFileSidebarWidth(59), 0);
     assert.equal((component as any).getFileSidebarWidth(120), 30);
     assert.equal((component as any).getFileSidebarWidth(200), 50);
+  });
+
+  it("renders more of long paths in a wider file sidebar", () => {
+    const longPath = `src/${"nested/".repeat(12)}file.ts`;
+    const lines = buildMultiFileLines().map((line) => ({
+      ...line,
+      filePath: longPath,
+    }));
+    const component = createComponent(lines);
+
+    const sidebar = (component as any).renderFileSidebar(60, 2).join("\n");
+
+    assert.match(
+      sidebar,
+      /src\/nested\/nested\/nested\/nested\/nested\/nested\//,
+    );
   });
 
   it("renders a toggleable file sidebar with the current file highlighted", () => {
