@@ -1238,6 +1238,17 @@ export class ReviewComponent {
     );
   }
 
+  private getNavigationBounds(): { start: number; end: number } | undefined {
+    if (this.lines.length === 0) return undefined;
+    const focusedFile = this.focusedFilePath
+      ? this.getFocusedFileSection()
+      : undefined;
+    return {
+      start: focusedFile?.startLineIndex ?? 0,
+      end: focusedFile?.endLineIndex ?? this.lines.length - 1,
+    };
+  }
+
   private getVisibleLineCount(): number {
     const focusedFile = this.getFocusedFileSection();
     if (focusedFile) {
@@ -1617,36 +1628,22 @@ export class ReviewComponent {
   }
 
   private move(delta: number): void {
-    const focusedFile = this.focusedFilePath
-      ? this.getFocusedFileSection()
-      : undefined;
-    if (focusedFile) {
-      const next = Math.max(
-        focusedFile.startLineIndex,
-        Math.min(focusedFile.endLineIndex, this.selected + delta),
-      );
-      if (!this.navigation.setSelected(next)) return;
-      this.tui.requestRender();
-      return;
-    }
-
-    const visible = this.getVisibleLineIndexes();
-    if (visible.length === 0) return;
-    this.ensureSelectedVisible();
-    const currentIndex = Math.max(0, visible.indexOf(this.selected));
-    const next =
-      visible[Math.max(0, Math.min(visible.length - 1, currentIndex + delta))];
-    if (next == null || !this.navigation.setSelected(next)) return;
+    const bounds = this.getNavigationBounds();
+    if (!bounds) return;
+    const next = Math.max(
+      bounds.start,
+      Math.min(bounds.end, this.selected + delta),
+    );
+    if (!this.navigation.setSelected(next)) return;
     this.tui.requestRender();
   }
 
   private jumpToBoundary(boundary: "start" | "end"): void {
-    const visible = this.getVisibleLineIndexes();
-    if (visible.length === 0) return;
-    const next =
-      boundary === "start" ? visible[0] : visible[visible.length - 1];
-    if (next == null) return;
-    const result = this.navigation.jumpToIndex(next);
+    const bounds = this.getNavigationBounds();
+    if (!bounds) return;
+    const result = this.navigation.jumpToIndex(
+      boundary === "start" ? bounds.start : bounds.end,
+    );
     if (!result.changed) return;
     this.tui.requestRender();
   }
@@ -1739,13 +1736,13 @@ export class ReviewComponent {
   }
 
   private extendSelection(delta: number): void {
-    const visible = this.getVisibleLineIndexes();
-    if (visible.length === 0) return;
-    this.ensureSelectedVisible();
-    const currentIndex = Math.max(0, visible.indexOf(this.selected));
-    const next =
-      visible[Math.max(0, Math.min(visible.length - 1, currentIndex + delta))];
-    if (next == null || !this.navigation.extendSelectionTo(next)) return;
+    const bounds = this.getNavigationBounds();
+    if (!bounds) return;
+    const next = Math.max(
+      bounds.start,
+      Math.min(bounds.end, this.selected + delta),
+    );
+    if (!this.navigation.extendSelectionTo(next)) return;
     this.tui.requestRender();
   }
 

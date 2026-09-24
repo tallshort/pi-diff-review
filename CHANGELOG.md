@@ -4,7 +4,7 @@
 
 ### Performance
 
-The completed optimizations below are ordered by expected impact on large diffs; impact has not yet been benchmarked.
+The completed optimizations below are ordered by impact on large diffs. Anonymized measurements are recorded under `benchmark/results/`.
 
 #### High expected impact
 
@@ -14,6 +14,7 @@ The completed optimizations below are ordered by expected impact on large diffs;
 
 #### Medium expected impact
 
+- Use direct line bounds for unfocused movement, page movement, selection extension, and start/end jumps instead of allocating and scanning all visible indexes. Against the immediately previous implementation, the 42,455-line scenario improved these interactions by 21–28%.
 - Cache the workspace comment summary and recompute it only when comments change, rather than during every render.
 - Preserve syntax-highlight results across file visibility changes when no search is active, avoiding unnecessary re-highlighting during file navigation.
 - Skip per-line explanation-scope lookup while no explanation or ask UI is active.

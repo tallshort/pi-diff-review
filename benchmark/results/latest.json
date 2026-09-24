@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 1,
-  "generatedAt": "2026-09-24T03:39:27.967Z",
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-24T11:15:42.290Z",
   "privacy": {
     "containsRepositoryPaths": false,
     "containsCommitRefs": false,
@@ -15,303 +15,1578 @@
     "samples": 20,
     "warmups": 5
   },
-  "interpretation": "Positive improvementPercent and speedup above 1.0 favor the current implementation.",
-  "aggregateMedianSpeedup": {
-    "parse": 1.0409,
-    "initialRender": 11.8356,
-    "repeatedRender": 1.1753,
-    "continuousMove": 1.1038,
-    "pageMove": 1.1707,
-    "focusedMove": 1.9189,
-    "fileJump": 1.2527
+  "baseline": {
+    "id": "main",
+    "label": "Main",
+    "sourceTimestamp": "2026-09-13T11:38:56-04:00",
+    "description": "Upstream main baseline",
+    "scenarios": [
+      {
+        "id": "small",
+        "size": {
+          "diffBytes": 2896,
+          "reviewLines": 45,
+          "changedLines": 20,
+          "files": 1
+        },
+        "metrics": {
+          "parse": {
+            "medianMs": 0.10625000000004547,
+            "p95Ms": 0.13175000000001091,
+            "meanMs": 0.10843745000001377,
+            "operationsPerSample": 1
+          },
+          "initialRender": {
+            "medianMs": 0.9726249999999936,
+            "p95Ms": 1.179625000000101,
+            "meanMs": 0.9993103000000019,
+            "operationsPerSample": 1
+          },
+          "repeatedRender": {
+            "medianMs": 0.47107083333332866,
+            "p95Ms": 0.51101666666666,
+            "meanMs": 0.47801951666666653,
+            "operationsPerSample": 30
+          },
+          "continuousMove": {
+            "medianMs": 0.48302545555555604,
+            "p95Ms": 0.5672129555555583,
+            "meanMs": 0.5030909477777782,
+            "operationsPerSample": 90
+          },
+          "pageMove": {
+            "medianMs": 0.5110479499999883,
+            "p95Ms": 0.5819479000000001,
+            "meanMs": 0.5251716749999956,
+            "operationsPerSample": 20
+          },
+          "selectionExtend": {
+            "medianMs": 0.5083564777777813,
+            "p95Ms": 0.5259833333333316,
+            "meanMs": 0.5112307400000007,
+            "operationsPerSample": 90
+          },
+          "boundaryJump": {
+            "medianMs": 0.4821145500000057,
+            "p95Ms": 0.493618749999996,
+            "meanMs": 0.4830084299999998,
+            "operationsPerSample": 20
+          },
+          "focusedMove": {
+            "medianMs": 0.745386577777784,
+            "p95Ms": 0.759876388888885,
+            "meanMs": 0.7482130322222225,
+            "operationsPerSample": 90
+          }
+        }
+      },
+      {
+        "id": "medium",
+        "size": {
+          "diffBytes": 8496,
+          "reviewLines": 203,
+          "changedLines": 133,
+          "files": 3
+        },
+        "metrics": {
+          "parse": {
+            "medianMs": 0.1817909999999756,
+            "p95Ms": 0.20887500000026193,
+            "meanMs": 0.18741875000005165,
+            "operationsPerSample": 1
+          },
+          "initialRender": {
+            "medianMs": 2.963082999999642,
+            "p95Ms": 3.4149999999999636,
+            "meanMs": 3.0410751000001257,
+            "operationsPerSample": 1
+          },
+          "repeatedRender": {
+            "medianMs": 0.27666110000000116,
+            "p95Ms": 0.29437776666666954,
+            "meanMs": 0.2806806216666685,
+            "operationsPerSample": 30
+          },
+          "continuousMove": {
+            "medianMs": 0.27509374999999636,
+            "p95Ms": 0.28385166999998546,
+            "meanMs": 0.2757765419999978,
+            "operationsPerSample": 100
+          },
+          "pageMove": {
+            "medianMs": 0.2815312499999891,
+            "p95Ms": 0.31699164999999996,
+            "meanMs": 0.28630260250001816,
+            "operationsPerSample": 20
+          },
+          "selectionExtend": {
+            "medianMs": 0.2792008299999907,
+            "p95Ms": 0.29252959000001283,
+            "meanMs": 0.2814207484999997,
+            "operationsPerSample": 100
+          },
+          "boundaryJump": {
+            "medianMs": 0.22816874999998618,
+            "p95Ms": 0.23560834999998406,
+            "meanMs": 0.22917749500000806,
+            "operationsPerSample": 20
+          },
+          "fileJump": {
+            "medianMs": 0.28989375000001016,
+            "p95Ms": 0.34610210000000735,
+            "meanMs": 0.29784718500000507,
+            "operationsPerSample": 20
+          },
+          "focusedMove": {
+            "medianMs": 0.9546899999999914,
+            "p95Ms": 0.9954962500000147,
+            "meanMs": 0.9597437925000003,
+            "operationsPerSample": 100
+          }
+        }
+      },
+      {
+        "id": "large",
+        "size": {
+          "diffBytes": 96983,
+          "reviewLines": 2368,
+          "changedLines": 1462,
+          "files": 20
+        },
+        "metrics": {
+          "parse": {
+            "medianMs": 1.350416999999652,
+            "p95Ms": 1.909417000000758,
+            "meanMs": 1.4451500500002112,
+            "operationsPerSample": 1
+          },
+          "initialRender": {
+            "medianMs": 27.615874999999505,
+            "p95Ms": 28.864332999999533,
+            "meanMs": 27.81704364999978,
+            "operationsPerSample": 1
+          },
+          "repeatedRender": {
+            "medianMs": 0.744961133333345,
+            "p95Ms": 0.7609347333333062,
+            "meanMs": 0.7456945883333235,
+            "operationsPerSample": 30
+          },
+          "continuousMove": {
+            "medianMs": 0.7433337500000198,
+            "p95Ms": 0.7537816699999894,
+            "meanMs": 0.7448307084999997,
+            "operationsPerSample": 100
+          },
+          "pageMove": {
+            "medianMs": 0.776208349999979,
+            "p95Ms": 0.7994437499999549,
+            "meanMs": 0.7807005224999921,
+            "operationsPerSample": 20
+          },
+          "selectionExtend": {
+            "medianMs": 0.7531383299999652,
+            "p95Ms": 0.790705420000013,
+            "meanMs": 0.7613570014999986,
+            "operationsPerSample": 100
+          },
+          "boundaryJump": {
+            "medianMs": 0.6524062500000583,
+            "p95Ms": 0.6841645999998945,
+            "meanMs": 0.6581188524999744,
+            "operationsPerSample": 20
+          },
+          "fileJump": {
+            "medianMs": 0.7905791999999565,
+            "p95Ms": 0.8197562499999549,
+            "meanMs": 0.7939338624999891,
+            "operationsPerSample": 20
+          },
+          "focusedMove": {
+            "medianMs": 0.769673330000005,
+            "p95Ms": 0.7794133399999918,
+            "meanMs": 0.7690670215000011,
+            "operationsPerSample": 100
+          }
+        }
+      },
+      {
+        "id": "month",
+        "size": {
+          "diffBytes": 1824967,
+          "reviewLines": 42455,
+          "changedLines": 37841,
+          "files": 197
+        },
+        "metrics": {
+          "parse": {
+            "medianMs": 15.368875000000116,
+            "p95Ms": 20.74812500000189,
+            "meanMs": 16.175218849999872,
+            "operationsPerSample": 1
+          },
+          "initialRender": {
+            "medianMs": 1260.3214180000068,
+            "p95Ms": 1272.013417000002,
+            "meanMs": 1260.3628071000014,
+            "operationsPerSample": 1
+          },
+          "repeatedRender": {
+            "medianMs": 1.2035055333331306,
+            "p95Ms": 1.3689444333329448,
+            "meanMs": 1.2264386799999922,
+            "operationsPerSample": 30
+          },
+          "continuousMove": {
+            "medianMs": 1.3462641700000677,
+            "p95Ms": 1.3799679199999082,
+            "meanMs": 1.3492971454999931,
+            "operationsPerSample": 100
+          },
+          "pageMove": {
+            "medianMs": 1.3633791500004009,
+            "p95Ms": 1.3941646000006584,
+            "meanMs": 1.3662257325001703,
+            "operationsPerSample": 20
+          },
+          "selectionExtend": {
+            "medianMs": 1.3338937499999883,
+            "p95Ms": 1.3611804100000882,
+            "meanMs": 1.3370908545000275,
+            "operationsPerSample": 100
+          },
+          "boundaryJump": {
+            "medianMs": 1.4703999999997905,
+            "p95Ms": 1.5003854499998852,
+            "meanMs": 1.4689973975001338,
+            "operationsPerSample": 20
+          },
+          "fileJump": {
+            "medianMs": 1.2884166499992715,
+            "p95Ms": 1.3288270999997622,
+            "meanMs": 1.297225007499874,
+            "operationsPerSample": 20
+          },
+          "focusedMove": {
+            "medianMs": 1.4663729199999944,
+            "p95Ms": 1.4839591699998709,
+            "meanMs": 1.4626425849999796,
+            "operationsPerSample": 100
+          }
+        }
+      }
+    ]
   },
-  "scenarios": [
+  "milestones": [
     {
-      "id": "small",
-      "size": {
-        "diffBytes": 2896,
-        "reviewLines": 45,
-        "changedLines": 20,
-        "files": 1
-      },
-      "metrics": {
-        "parse": {
-          "baselineMedianMs": 0.1069,
-          "currentMedianMs": 0.1003,
-          "baselineP95Ms": 0.1436,
-          "currentP95Ms": 0.1421,
-          "improvementPercent": 6.1202,
-          "speedup": 1.0652,
-          "operationsPerSample": 1
+      "id": "focused-navigation",
+      "label": "With focused navigation render work",
+      "sourceTimestamp": "2026-09-06T09:20:23+08:00",
+      "description": "Adds cumulative focused-navigation rendering optimizations",
+      "scenarios": [
+        {
+          "id": "small",
+          "size": {
+            "diffBytes": 2896,
+            "reviewLines": 45,
+            "changedLines": 20,
+            "files": 1
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 0.0941250000000764,
+              "p95Ms": 0.12749999999994088,
+              "meanMs": 0.10149575000001505,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 0.8874589999999216,
+              "p95Ms": 0.9672499999999218,
+              "meanMs": 0.9001958499999887,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.4808666666666644,
+              "p95Ms": 0.49131250000000365,
+              "meanMs": 0.48121298333333334,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.4895717666666643,
+              "p95Ms": 0.5168439777777772,
+              "meanMs": 0.492366528333333,
+              "operationsPerSample": 90
+            },
+            "pageMove": {
+              "medianMs": 0.4781437500000038,
+              "p95Ms": 0.4906020500000068,
+              "meanMs": 0.47965375000000005,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.4965240777777783,
+              "p95Ms": 0.5015986111111084,
+              "meanMs": 0.4963498844444433,
+              "operationsPerSample": 90
+            },
+            "boundaryJump": {
+              "medianMs": 0.4894708000000264,
+              "p95Ms": 0.5035082999999758,
+              "meanMs": 0.49050718249999586,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.48878564444443734,
+              "p95Ms": 0.4975189777777814,
+              "meanMs": 0.4907768050000005,
+              "operationsPerSample": 90
+            }
+          }
         },
-        "initialRender": {
-          "baselineMedianMs": 0.9248,
-          "currentMedianMs": 0.7912,
-          "baselineP95Ms": 1.002,
-          "currentP95Ms": 0.8579,
-          "improvementPercent": 14.4531,
-          "speedup": 1.1689,
-          "operationsPerSample": 1
+        {
+          "id": "medium",
+          "size": {
+            "diffBytes": 8496,
+            "reviewLines": 203,
+            "changedLines": 133,
+            "files": 3
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 0.17654099999981554,
+              "p95Ms": 0.23220899999978428,
+              "meanMs": 0.18663544999994883,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 2.5306250000003274,
+              "p95Ms": 2.755583000000115,
+              "meanMs": 2.558483199999955,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.2766513666666773,
+              "p95Ms": 0.2845735999999912,
+              "meanMs": 0.277567710000003,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.2774279100000058,
+              "p95Ms": 0.2852125000000069,
+              "meanMs": 0.2782467500000012,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.2890125000000353,
+              "p95Ms": 0.30516250000000583,
+              "meanMs": 0.2924350049999975,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.2793458400000054,
+              "p95Ms": 0.2881729199999972,
+              "meanMs": 0.28043954249999936,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 0.22928124999998545,
+              "p95Ms": 0.23694164999997155,
+              "meanMs": 0.23040697750000616,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.2867832999999337,
+              "p95Ms": 0.30565829999995914,
+              "meanMs": 0.2908665575000032,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.2814074999999866,
+              "p95Ms": 0.286138749999991,
+              "meanMs": 0.28161435450000044,
+              "operationsPerSample": 100
+            }
+          }
         },
-        "repeatedRender": {
-          "baselineMedianMs": 0.4719,
-          "currentMedianMs": 0.4754,
-          "baselineP95Ms": 0.4822,
-          "currentP95Ms": 0.5023,
-          "improvementPercent": -0.7544,
-          "speedup": 0.9925,
-          "operationsPerSample": 30
+        {
+          "id": "large",
+          "size": {
+            "diffBytes": 96983,
+            "reviewLines": 2368,
+            "changedLines": 1462,
+            "files": 20
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 1.4353329999994457,
+              "p95Ms": 1.697374999999738,
+              "meanMs": 1.435349799999949,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 21.68895800000064,
+              "p95Ms": 22.265416000000187,
+              "meanMs": 21.70076665000024,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.7405625000000025,
+              "p95Ms": 0.7905194333333687,
+              "meanMs": 0.7458989616666742,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.750836249999993,
+              "p95Ms": 0.7631408300000112,
+              "meanMs": 0.751730145999999,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.6876145500000348,
+              "p95Ms": 0.7015354500000285,
+              "meanMs": 0.6894461500000079,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.7433445799999754,
+              "p95Ms": 0.7498208299999897,
+              "meanMs": 0.743617062499994,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 0.564904149999893,
+              "p95Ms": 0.5848916499999177,
+              "meanMs": 0.568812190000026,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.6700000000000728,
+              "p95Ms": 0.6900145999999949,
+              "meanMs": 0.6751474000000326,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.5957824999999866,
+              "p95Ms": 0.6061920900000041,
+              "meanMs": 0.5981739580000048,
+              "operationsPerSample": 100
+            }
+          }
         },
-        "continuousMove": {
-          "baselineMedianMs": 0.4821,
-          "currentMedianMs": 0.4854,
-          "baselineP95Ms": 0.4936,
-          "currentP95Ms": 0.4947,
-          "improvementPercent": -0.6795,
-          "speedup": 0.9933,
-          "operationsPerSample": 90
-        },
-        "pageMove": {
-          "baselineMedianMs": 0.4727,
-          "currentMedianMs": 0.4766,
-          "baselineP95Ms": 0.4872,
-          "currentP95Ms": 0.487,
-          "improvementPercent": -0.8278,
-          "speedup": 0.9918,
-          "operationsPerSample": 20
-        },
-        "focusedMove": {
-          "baselineMedianMs": 0.7557,
-          "currentMedianMs": 0.4885,
-          "baselineP95Ms": 0.7653,
-          "currentP95Ms": 0.4972,
-          "improvementPercent": 35.3628,
-          "speedup": 1.5471,
-          "operationsPerSample": 90
+        {
+          "id": "month",
+          "size": {
+            "diffBytes": 1824967,
+            "reviewLines": 42455,
+            "changedLines": 37841,
+            "files": 197
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 15.482665999999881,
+              "p95Ms": 21.140542000001005,
+              "meanMs": 16.314939500000218,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 274.48725000000195,
+              "p95Ms": 281.2011249999996,
+              "meanMs": 275.64775210000005,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 1.0394486333333286,
+              "p95Ms": 1.0820930333332701,
+              "meanMs": 1.04545909833334,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 1.2065245799999684,
+              "p95Ms": 1.2291504200000054,
+              "meanMs": 1.2092986069999971,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 1.2661479000002145,
+              "p95Ms": 1.3153812500000641,
+              "meanMs": 1.2710700999999973,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 1.2202712499999324,
+              "p95Ms": 1.2589650000000256,
+              "meanMs": 1.222432333000008,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 1.3643333499996515,
+              "p95Ms": 1.4419624999994993,
+              "meanMs": 1.3785715675000394,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 1.1366374999997788,
+              "p95Ms": 1.1783833499997853,
+              "meanMs": 1.1111951000000044,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 1.0421570800000337,
+              "p95Ms": 1.062132500000007,
+              "meanMs": 1.0445457919999899,
+              "operationsPerSample": 100
+            }
+          }
         }
-      }
+      ]
     },
     {
-      "id": "medium",
-      "size": {
-        "diffBytes": 8496,
-        "reviewLines": 203,
-        "changedLines": 133,
-        "files": 3
-      },
-      "metrics": {
-        "parse": {
-          "baselineMedianMs": 0.1803,
-          "currentMedianMs": 0.1765,
-          "baselineP95Ms": 0.2074,
-          "currentP95Ms": 0.194,
-          "improvementPercent": 2.08,
-          "speedup": 1.0212,
-          "operationsPerSample": 1
+      "id": "lazy-initial-render",
+      "label": "With lazy initial render",
+      "sourceTimestamp": "2026-09-06T21:42:17+08:00",
+      "description": "Also renders only the initial visible unified viewport",
+      "scenarios": [
+        {
+          "id": "small",
+          "size": {
+            "diffBytes": 2896,
+            "reviewLines": 45,
+            "changedLines": 20,
+            "files": 1
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 0.11333300000001145,
+              "p95Ms": 0.14604099999996834,
+              "meanMs": 0.12016450000000418,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 0.8045839999999771,
+              "p95Ms": 0.8513329999999542,
+              "meanMs": 0.8055416500000149,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.482509699999999,
+              "p95Ms": 0.4909652666666678,
+              "meanMs": 0.4832868750000007,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.49568565555555827,
+              "p95Ms": 0.5100777777777795,
+              "meanMs": 0.49563504777777856,
+              "operationsPerSample": 90
+            },
+            "pageMove": {
+              "medianMs": 0.48444165000000794,
+              "p95Ms": 0.4982583500000146,
+              "meanMs": 0.48804760250000073,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.49332453333333637,
+              "p95Ms": 0.49902314444444124,
+              "meanMs": 0.4933330322222223,
+              "operationsPerSample": 90
+            },
+            "boundaryJump": {
+              "medianMs": 0.4961749999999938,
+              "p95Ms": 0.5038896000000023,
+              "meanMs": 0.4974689599999989,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.5000351888888872,
+              "p95Ms": 0.5111583333333328,
+              "meanMs": 0.5003659261111105,
+              "operationsPerSample": 90
+            }
+          }
         },
-        "initialRender": {
-          "baselineMedianMs": 2.961,
-          "currentMedianMs": 0.9261,
-          "baselineP95Ms": 3.6123,
-          "currentP95Ms": 1.028,
-          "improvementPercent": 68.7235,
-          "speedup": 3.1973,
-          "operationsPerSample": 1
+        {
+          "id": "medium",
+          "size": {
+            "diffBytes": 8496,
+            "reviewLines": 203,
+            "changedLines": 133,
+            "files": 3
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 0.18383300000004965,
+              "p95Ms": 0.21095900000000256,
+              "meanMs": 0.18872709999996004,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 0.9555000000000291,
+              "p95Ms": 1.0303750000002765,
+              "meanMs": 0.9732208500000524,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.2876208333333428,
+              "p95Ms": 0.29358749999998207,
+              "meanMs": 0.2885886783333354,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.2831208300000071,
+              "p95Ms": 0.2902537500000017,
+              "meanMs": 0.28418193800000113,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.2880166499999632,
+              "p95Ms": 0.29422085000001064,
+              "meanMs": 0.28952791499999875,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.2853412500000013,
+              "p95Ms": 0.30164084,
+              "meanMs": 0.2873381055000027,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 0.2545083500000146,
+              "p95Ms": 0.2631228999999621,
+              "meanMs": 0.2548761450000029,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.3135874999999942,
+              "p95Ms": 0.32199584999998476,
+              "meanMs": 0.3138831274999939,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.28802292000000307,
+              "p95Ms": 0.2921312500000022,
+              "meanMs": 0.2880114580000009,
+              "operationsPerSample": 100
+            }
+          }
         },
-        "repeatedRender": {
-          "baselineMedianMs": 0.2786,
-          "currentMedianMs": 0.2811,
-          "baselineP95Ms": 0.3007,
-          "currentP95Ms": 0.2876,
-          "improvementPercent": -0.8688,
-          "speedup": 0.9914,
-          "operationsPerSample": 30
+        {
+          "id": "large",
+          "size": {
+            "diffBytes": 96983,
+            "reviewLines": 2368,
+            "changedLines": 1462,
+            "files": 20
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 1.4083750000008877,
+              "p95Ms": 1.725083999999697,
+              "meanMs": 1.4521875499999624,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 1.3459170000005543,
+              "p95Ms": 1.5637920000008307,
+              "meanMs": 1.3789271999998163,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.6933610999999776,
+              "p95Ms": 0.6987999999999981,
+              "meanMs": 0.6948300700000012,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.7735562500000015,
+              "p95Ms": 0.7827845799999886,
+              "meanMs": 0.7748121474999998,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.7026874999999564,
+              "p95Ms": 0.722662500000024,
+              "meanMs": 0.7062612425000087,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.7697687600000063,
+              "p95Ms": 0.7831254199999966,
+              "meanMs": 0.7761533545000012,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 0.584131250000064,
+              "p95Ms": 0.5995645999999397,
+              "meanMs": 0.587343332499986,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.6780021000000488,
+              "p95Ms": 0.6987957999999708,
+              "meanMs": 0.6859830199999942,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.601964169999992,
+              "p95Ms": 0.6118408299999646,
+              "meanMs": 0.6037775004999947,
+              "operationsPerSample": 100
+            }
+          }
         },
-        "continuousMove": {
-          "baselineMedianMs": 0.2753,
-          "currentMedianMs": 0.2759,
-          "baselineP95Ms": 0.2842,
-          "currentP95Ms": 0.2831,
-          "improvementPercent": -0.2287,
-          "speedup": 0.9977,
-          "operationsPerSample": 100
-        },
-        "pageMove": {
-          "baselineMedianMs": 0.2842,
-          "currentMedianMs": 0.284,
-          "baselineP95Ms": 0.2945,
-          "currentP95Ms": 0.2918,
-          "improvementPercent": 0.0821,
-          "speedup": 1.0008,
-          "operationsPerSample": 20
-        },
-        "fileJump": {
-          "baselineMedianMs": 0.2861,
-          "currentMedianMs": 0.3023,
-          "baselineP95Ms": 0.297,
-          "currentP95Ms": 0.3083,
-          "improvementPercent": -5.6548,
-          "speedup": 0.9465,
-          "operationsPerSample": 20
-        },
-        "focusedMove": {
-          "baselineMedianMs": 0.9519,
-          "currentMedianMs": 0.2778,
-          "baselineP95Ms": 0.9681,
-          "currentP95Ms": 0.2815,
-          "improvementPercent": 70.8135,
-          "speedup": 3.4262,
-          "operationsPerSample": 100
+        {
+          "id": "month",
+          "size": {
+            "diffBytes": 1824967,
+            "reviewLines": 42455,
+            "changedLines": 37841,
+            "files": 197
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 15.701916000001802,
+              "p95Ms": 21.189415999997436,
+              "meanMs": 16.47093119999954,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 5.334124999997584,
+              "p95Ms": 5.830792000000656,
+              "meanMs": 5.425348100000155,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.9345972333333824,
+              "p95Ms": 0.9526319666666192,
+              "meanMs": 0.9393343799999881,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 1.1479962499999965,
+              "p95Ms": 1.1795170900000085,
+              "meanMs": 1.1542746459999982,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 1.1027978999998596,
+              "p95Ms": 1.123481250000077,
+              "meanMs": 1.1051853174999908,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 1.150943750000006,
+              "p95Ms": 1.1973737500000061,
+              "meanMs": 1.158673563500001,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 1.2029396000001724,
+              "p95Ms": 1.2242104500001005,
+              "meanMs": 1.2039367775000211,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.9977770999999848,
+              "p95Ms": 1.0218396000000212,
+              "meanMs": 1.0035486499999844,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 1.0139095799999631,
+              "p95Ms": 1.0240954200000123,
+              "meanMs": 1.016259938000001,
+              "operationsPerSample": 100
+            }
+          }
         }
-      }
+      ]
     },
     {
-      "id": "large",
-      "size": {
-        "diffBytes": 96983,
-        "reviewLines": 2368,
-        "changedLines": 1462,
-        "files": 20
-      },
-      "metrics": {
-        "parse": {
-          "baselineMedianMs": 1.4477,
-          "currentMedianMs": 1.3344,
-          "baselineP95Ms": 1.751,
-          "currentP95Ms": 1.6917,
-          "improvementPercent": 7.8258,
-          "speedup": 1.0849,
-          "operationsPerSample": 1
+      "id": "section-index",
+      "label": "With file-section index lookups",
+      "sourceTimestamp": "2026-09-23T22:01:23+08:00",
+      "description": "Also removes repeated file-section scans",
+      "scenarios": [
+        {
+          "id": "small",
+          "size": {
+            "diffBytes": 2896,
+            "reviewLines": 45,
+            "changedLines": 20,
+            "files": 1
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 0.11437500000010914,
+              "p95Ms": 0.15370800000005147,
+              "meanMs": 0.12281650000001605,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 0.6630410000000211,
+              "p95Ms": 0.7480000000000473,
+              "meanMs": 0.6799667000000056,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.3369916666666692,
+              "p95Ms": 0.3458791666666684,
+              "meanMs": 0.3373287499999998,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.3258435222222235,
+              "p95Ms": 0.33569444444444546,
+              "meanMs": 0.3271304644444443,
+              "operationsPerSample": 90
+            },
+            "pageMove": {
+              "medianMs": 0.3315812499999993,
+              "p95Ms": 0.34191664999998467,
+              "meanMs": 0.33304782000000055,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.325847222222223,
+              "p95Ms": 0.356233333333335,
+              "meanMs": 0.3298704872222225,
+              "operationsPerSample": 90
+            },
+            "boundaryJump": {
+              "medianMs": 0.3427916999999979,
+              "p95Ms": 0.3676187499999969,
+              "meanMs": 0.3473975999999993,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.32685694444444885,
+              "p95Ms": 0.3331023111111184,
+              "meanMs": 0.32782229111111066,
+              "operationsPerSample": 90
+            }
+          }
         },
-        "initialRender": {
-          "baselineMedianMs": 29.0449,
-          "currentMedianMs": 1.2906,
-          "baselineP95Ms": 32.4933,
-          "currentP95Ms": 1.459,
-          "improvementPercent": 95.5564,
-          "speedup": 22.5045,
-          "operationsPerSample": 1
+        {
+          "id": "medium",
+          "size": {
+            "diffBytes": 8496,
+            "reviewLines": 203,
+            "changedLines": 133,
+            "files": 3
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 0.18108399999982794,
+              "p95Ms": 0.2159590000001117,
+              "meanMs": 0.18771675000002688,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 0.835374999999658,
+              "p95Ms": 0.9558329999999842,
+              "meanMs": 0.8537875499999246,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.22007916666667976,
+              "p95Ms": 0.2245708333333217,
+              "meanMs": 0.21969117999999832,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.2164691700000003,
+              "p95Ms": 0.22109416999999668,
+              "meanMs": 0.21693841799999972,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.22843960000000152,
+              "p95Ms": 0.23544999999999164,
+              "meanMs": 0.2288839574999974,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.21946375000000443,
+              "p95Ms": 0.22423499999999877,
+              "meanMs": 0.21929537350000006,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 0.21163959999998952,
+              "p95Ms": 0.21560624999997344,
+              "meanMs": 0.21220155999998952,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.25289790000001633,
+              "p95Ms": 0.25844584999999826,
+              "meanMs": 0.25376948250000175,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.222564169999996,
+              "p95Ms": 0.22953207999999903,
+              "meanMs": 0.2228656044999989,
+              "operationsPerSample": 100
+            }
+          }
         },
-        "repeatedRender": {
-          "baselineMedianMs": 0.7328,
-          "currentMedianMs": 0.6508,
-          "baselineP95Ms": 0.7456,
-          "currentP95Ms": 0.662,
-          "improvementPercent": 11.1956,
-          "speedup": 1.1261,
-          "operationsPerSample": 30
+        {
+          "id": "large",
+          "size": {
+            "diffBytes": 96983,
+            "reviewLines": 2368,
+            "changedLines": 1462,
+            "files": 20
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 1.4692919999997684,
+              "p95Ms": 1.8478329999998095,
+              "meanMs": 1.5188937500002795,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 1.277708999999959,
+              "p95Ms": 1.4329170000000886,
+              "meanMs": 1.2760502500002986,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.622579166666704,
+              "p95Ms": 0.6390041666666851,
+              "meanMs": 0.6243004183333385,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.6432220800000141,
+              "p95Ms": 0.6538762499999939,
+              "meanMs": 0.6441992284999998,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.6351749999999811,
+              "p95Ms": 0.6525062499999876,
+              "meanMs": 0.640822909999997,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.650561660000003,
+              "p95Ms": 0.6574649999999929,
+              "meanMs": 0.6531131039999999,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 0.5556291500000043,
+              "p95Ms": 0.5775354500000504,
+              "meanMs": 0.5577898925000137,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.6230541999999332,
+              "p95Ms": 0.6506646000000729,
+              "meanMs": 0.6266147974999923,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.5701395899999988,
+              "p95Ms": 0.590442920000005,
+              "meanMs": 0.5719734809999991,
+              "operationsPerSample": 100
+            }
+          }
         },
-        "continuousMove": {
-          "baselineMedianMs": 0.7339,
-          "currentMedianMs": 0.7378,
-          "baselineP95Ms": 0.7414,
-          "currentP95Ms": 0.7437,
-          "improvementPercent": -0.5298,
-          "speedup": 0.9947,
-          "operationsPerSample": 100
-        },
-        "pageMove": {
-          "baselineMedianMs": 0.7678,
-          "currentMedianMs": 0.6733,
-          "baselineP95Ms": 0.7861,
-          "currentP95Ms": 0.6786,
-          "improvementPercent": 12.3112,
-          "speedup": 1.1404,
-          "operationsPerSample": 20
-        },
-        "fileJump": {
-          "baselineMedianMs": 0.7838,
-          "currentMedianMs": 0.6607,
-          "baselineP95Ms": 0.7991,
-          "currentP95Ms": 0.6675,
-          "improvementPercent": 15.7,
-          "speedup": 1.1862,
-          "operationsPerSample": 20
-        },
-        "focusedMove": {
-          "baselineMedianMs": 0.7658,
-          "currentMedianMs": 0.5817,
-          "baselineP95Ms": 0.7747,
-          "currentP95Ms": 0.5878,
-          "improvementPercent": 24.0379,
-          "speedup": 1.3164,
-          "operationsPerSample": 100
+        {
+          "id": "month",
+          "size": {
+            "diffBytes": 1824967,
+            "reviewLines": 42455,
+            "changedLines": 37841,
+            "files": 197
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 15.29729099999895,
+              "p95Ms": 21.247207999997045,
+              "meanMs": 16.251983299999118,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 5.147791999999754,
+              "p95Ms": 5.3020830000023125,
+              "meanMs": 5.171612450000248,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.8153222333333058,
+              "p95Ms": 0.827972199999931,
+              "meanMs": 0.8167380566666422,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 1.0487787499999832,
+              "p95Ms": 1.0864654200000223,
+              "meanMs": 1.056035999499998,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.9833083499999702,
+              "p95Ms": 1.006227100000069,
+              "meanMs": 0.9917130224999982,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 1.0542487500000062,
+              "p95Ms": 1.072626249999994,
+              "meanMs": 1.0565069795000037,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 1.1390104000000065,
+              "p95Ms": 1.156054150000091,
+              "meanMs": 1.1487297925000077,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.8808375000000523,
+              "p95Ms": 0.9042728999998871,
+              "meanMs": 0.8819660400000157,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.8370129100000122,
+              "p95Ms": 0.855433329999978,
+              "meanMs": 0.8402513335000039,
+              "operationsPerSample": 100
+            }
+          }
         }
-      }
+      ]
     },
     {
-      "id": "month",
-      "size": {
-        "diffBytes": 1824967,
-        "reviewLines": 42455,
-        "changedLines": 37841,
-        "files": 197
-      },
-      "metrics": {
-        "parse": {
-          "baselineMedianMs": 15.2892,
-          "currentMedianMs": 15.3685,
-          "baselineP95Ms": 21.0074,
-          "currentP95Ms": 21.0125,
-          "improvementPercent": -0.5186,
-          "speedup": 0.9948,
-          "operationsPerSample": 1
+      "id": "reviewed-count",
+      "label": "With reviewed-overlay count cache",
+      "sourceTimestamp": "2026-09-23T22:22:42+08:00",
+      "description": "Also removes reviewed-count scans from each frame",
+      "scenarios": [
+        {
+          "id": "small",
+          "size": {
+            "diffBytes": 2896,
+            "reviewLines": 45,
+            "changedLines": 20,
+            "files": 1
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 0.0993750000000091,
+              "p95Ms": 0.12062500000001819,
+              "meanMs": 0.10182285000000206,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 0.6342090000000553,
+              "p95Ms": 0.7017919999999549,
+              "meanMs": 0.6380376999999896,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.3296972333333353,
+              "p95Ms": 0.3351583333333338,
+              "meanMs": 0.32985388833333373,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.329908788888886,
+              "p95Ms": 0.3344555555555568,
+              "meanMs": 0.32944407277777776,
+              "operationsPerSample": 90
+            },
+            "pageMove": {
+              "medianMs": 0.33348124999999984,
+              "p95Ms": 0.34144999999998615,
+              "meanMs": 0.3332671850000008,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.3272884222222223,
+              "p95Ms": 0.3321078666666684,
+              "meanMs": 0.32748113444444427,
+              "operationsPerSample": 90
+            },
+            "boundaryJump": {
+              "medianMs": 0.34274164999999357,
+              "p95Ms": 0.3562562500000013,
+              "meanMs": 0.3442672825000011,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.3255708333333334,
+              "p95Ms": 0.33126573333333403,
+              "meanMs": 0.32689965444444413,
+              "operationsPerSample": 90
+            }
+          }
         },
-        "initialRender": {
-          "baselineMedianMs": 1232.4423,
-          "currentMedianMs": 5.2826,
-          "baselineP95Ms": 1244.8636,
-          "currentP95Ms": 5.4295,
-          "improvementPercent": 99.5714,
-          "speedup": 233.303,
-          "operationsPerSample": 1
+        {
+          "id": "medium",
+          "size": {
+            "diffBytes": 8496,
+            "reviewLines": 203,
+            "changedLines": 133,
+            "files": 3
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 0.18245799999931478,
+              "p95Ms": 0.2097090000006574,
+              "meanMs": 0.18836260000002766,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 0.7944170000000668,
+              "p95Ms": 0.9025000000001455,
+              "meanMs": 0.816291750000073,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.21734723333332415,
+              "p95Ms": 0.22424446666667183,
+              "meanMs": 0.2178820883333295,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.21511082999999417,
+              "p95Ms": 0.2211066699999992,
+              "meanMs": 0.21502514549999927,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.22517084999999498,
+              "p95Ms": 0.2343271000000186,
+              "meanMs": 0.22703875250000233,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.21778833000000306,
+              "p95Ms": 0.22151209000000563,
+              "meanMs": 0.21713910500000116,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 0.21118124999998145,
+              "p95Ms": 0.224868749999996,
+              "meanMs": 0.21603364499999772,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.2560187500000211,
+              "p95Ms": 0.2748437499999909,
+              "meanMs": 0.25917895750000064,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.21914792000001398,
+              "p95Ms": 0.23117915999999242,
+              "meanMs": 0.22042614500000082,
+              "operationsPerSample": 100
+            }
+          }
         },
-        "repeatedRender": {
-          "baselineMedianMs": 1.1574,
-          "currentMedianMs": 0.6722,
-          "baselineP95Ms": 1.172,
-          "currentP95Ms": 0.6823,
-          "improvementPercent": 41.9218,
-          "speedup": 1.7218,
-          "operationsPerSample": 30
+        {
+          "id": "large",
+          "size": {
+            "diffBytes": 96983,
+            "reviewLines": 2368,
+            "changedLines": 1462,
+            "files": 20
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 1.4672089999985474,
+              "p95Ms": 1.7320419999996375,
+              "meanMs": 1.431445900000017,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 1.2296249999999418,
+              "p95Ms": 1.4482499999994616,
+              "meanMs": 1.2664208500001224,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.5991152999999637,
+              "p95Ms": 0.6196166666666614,
+              "meanMs": 0.6051274983333376,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.6304083299999911,
+              "p95Ms": 0.652677079999994,
+              "meanMs": 0.6334656044999993,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.6239395499999774,
+              "p95Ms": 0.6334125000000312,
+              "meanMs": 0.6246709350000037,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.6385120800000004,
+              "p95Ms": 0.6456320799999957,
+              "meanMs": 0.6396916869999995,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 0.5436729499999273,
+              "p95Ms": 0.5597583499999927,
+              "meanMs": 0.5466216624999924,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.6185875000000124,
+              "p95Ms": 0.645147899999938,
+              "meanMs": 0.6228784375000032,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.5616200000000027,
+              "p95Ms": 0.5895008299999972,
+              "meanMs": 0.5646126475000001,
+              "operationsPerSample": 100
+            }
+          }
         },
-        "continuousMove": {
-          "baselineMedianMs": 1.3156,
-          "currentMedianMs": 0.8736,
-          "baselineP95Ms": 1.3431,
-          "currentP95Ms": 0.8777,
-          "improvementPercent": 33.597,
-          "speedup": 1.506,
-          "operationsPerSample": 100
-        },
-        "pageMove": {
-          "baselineMedianMs": 1.3663,
-          "currentMedianMs": 0.8235,
-          "baselineP95Ms": 1.4134,
-          "currentP95Ms": 0.8364,
-          "improvementPercent": 39.7272,
-          "speedup": 1.6591,
-          "operationsPerSample": 20
-        },
-        "fileJump": {
-          "baselineMedianMs": 1.2879,
-          "currentMedianMs": 0.7356,
-          "baselineP95Ms": 1.3096,
-          "currentP95Ms": 0.7426,
-          "improvementPercent": 42.8858,
-          "speedup": 1.7509,
-          "operationsPerSample": 20
-        },
-        "focusedMove": {
-          "baselineMedianMs": 1.4387,
-          "currentMedianMs": 0.7405,
-          "baselineP95Ms": 1.4499,
-          "currentP95Ms": 0.749,
-          "improvementPercent": 48.5319,
-          "speedup": 1.943,
-          "operationsPerSample": 100
+        {
+          "id": "month",
+          "size": {
+            "diffBytes": 1824967,
+            "reviewLines": 42455,
+            "changedLines": 37841,
+            "files": 197
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 15.426832999997714,
+              "p95Ms": 21.469333000000915,
+              "meanMs": 16.306743799999822,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 5.182416999999987,
+              "p95Ms": 5.304625000000669,
+              "meanMs": 5.206506300000183,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.5583805666666497,
+              "p95Ms": 0.5644194333333872,
+              "meanMs": 0.5611446483333504,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.7887887499999852,
+              "p95Ms": 0.8026033399999869,
+              "meanMs": 0.7912936880000014,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.7489104000000225,
+              "p95Ms": 0.7708103999999366,
+              "meanMs": 0.7578960474999985,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.7942041599999721,
+              "p95Ms": 0.8432662500000151,
+              "meanMs": 0.8010784989999922,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 0.8974228999999468,
+              "p95Ms": 0.9217666999998982,
+              "meanMs": 0.8981810449999921,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.6159750000000713,
+              "p95Ms": 0.630645800000093,
+              "meanMs": 0.6190256225000301,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.5775520800000231,
+              "p95Ms": 0.5910912500000268,
+              "meanMs": 0.5800040420000022,
+              "operationsPerSample": 100
+            }
+          }
         }
-      }
+      ]
+    },
+    {
+      "id": "constant-navigation",
+      "label": "With O(1) navigation",
+      "sourceTimestamp": "2026-09-24T15:58:30+08:00",
+      "description": "Also removes visible-index allocation from movement and boundary inputs",
+      "scenarios": [
+        {
+          "id": "small",
+          "size": {
+            "diffBytes": 2896,
+            "reviewLines": 45,
+            "changedLines": 20,
+            "files": 1
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 0.10662500000000819,
+              "p95Ms": 0.14783399999998892,
+              "meanMs": 0.11221254999999246,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 0.6405419999999822,
+              "p95Ms": 0.7383330000000115,
+              "meanMs": 0.6550791500000059,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.32841529999999847,
+              "p95Ms": 0.35422223333333325,
+              "meanMs": 0.333786871666667,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.3267986111111112,
+              "p95Ms": 0.3309861111111104,
+              "meanMs": 0.32705687499999975,
+              "operationsPerSample": 90
+            },
+            "pageMove": {
+              "medianMs": 0.3341791999999941,
+              "p95Ms": 0.3418812499999831,
+              "meanMs": 0.33393792749999535,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.3296666666666675,
+              "p95Ms": 0.33578935555555695,
+              "meanMs": 0.3306257422222231,
+              "operationsPerSample": 90
+            },
+            "boundaryJump": {
+              "medianMs": 0.346960399999989,
+              "p95Ms": 0.35241249999999125,
+              "meanMs": 0.34651260499999803,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.3273773111111142,
+              "p95Ms": 0.33664628888889436,
+              "meanMs": 0.3297049761111116,
+              "operationsPerSample": 90
+            }
+          }
+        },
+        {
+          "id": "medium",
+          "size": {
+            "diffBytes": 8496,
+            "reviewLines": 203,
+            "changedLines": 133,
+            "files": 3
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 0.18083299999943847,
+              "p95Ms": 0.21999999999934516,
+              "meanMs": 0.18385419999990518,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 0.8225839999995515,
+              "p95Ms": 0.9208330000001297,
+              "meanMs": 0.8346187999999983,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.21662499999999152,
+              "p95Ms": 0.22386666666667832,
+              "meanMs": 0.2171804916666679,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.21279874999999265,
+              "p95Ms": 0.22291250000000218,
+              "meanMs": 0.2137310615000001,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.2210166500000014,
+              "p95Ms": 0.2276499999999942,
+              "meanMs": 0.22177364499999844,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.21749915999999758,
+              "p95Ms": 0.22104166999999506,
+              "meanMs": 0.21689968749999985,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 0.208462499999996,
+              "p95Ms": 0.23151874999998653,
+              "meanMs": 0.21354219000000288,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.25217294999997647,
+              "p95Ms": 0.2560978999999861,
+              "meanMs": 0.2519704124999998,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.2190745799999968,
+              "p95Ms": 0.2229658300000119,
+              "meanMs": 0.21907089549999864,
+              "operationsPerSample": 100
+            }
+          }
+        },
+        {
+          "id": "large",
+          "size": {
+            "diffBytes": 96983,
+            "reviewLines": 2368,
+            "changedLines": 1462,
+            "files": 20
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 1.368624999999156,
+              "p95Ms": 1.7382909999996627,
+              "meanMs": 1.4076311999998325,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 1.2171249999992142,
+              "p95Ms": 1.427417000000787,
+              "meanMs": 1.2490208499996698,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.6076277999999851,
+              "p95Ms": 0.6209486333333188,
+              "meanMs": 0.6094680566666709,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.6316562500000146,
+              "p95Ms": 0.6479275000000052,
+              "meanMs": 0.6331735404999981,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.6061958000000232,
+              "p95Ms": 0.6190749999999753,
+              "meanMs": 0.6086281250000093,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.6302945799999907,
+              "p95Ms": 0.6643295800000124,
+              "meanMs": 0.6362349374999985,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 0.5330145999999332,
+              "p95Ms": 0.5478020999999899,
+              "meanMs": 0.5342531274999965,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.6092458500000248,
+              "p95Ms": 0.6301541499999985,
+              "meanMs": 0.610998017500001,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.5556983299999956,
+              "p95Ms": 0.5637058400000023,
+              "meanMs": 0.5569231244999984,
+              "operationsPerSample": 100
+            }
+          }
+        },
+        {
+          "id": "month",
+          "size": {
+            "diffBytes": 1824967,
+            "reviewLines": 42455,
+            "changedLines": 37841,
+            "files": 197
+          },
+          "metrics": {
+            "parse": {
+              "medianMs": 15.458208000000013,
+              "p95Ms": 21.29912499999773,
+              "meanMs": 16.38838544999944,
+              "operationsPerSample": 1
+            },
+            "initialRender": {
+              "medianMs": 5.23870800000077,
+              "p95Ms": 5.422416000001249,
+              "meanMs": 5.250289549999797,
+              "operationsPerSample": 1
+            },
+            "repeatedRender": {
+              "medianMs": 0.5525097333333785,
+              "p95Ms": 0.5663666666666055,
+              "meanMs": 0.553332081666649,
+              "operationsPerSample": 30
+            },
+            "continuousMove": {
+              "medianMs": 0.5724600000000283,
+              "p95Ms": 0.5911408399999709,
+              "meanMs": 0.5740861260000021,
+              "operationsPerSample": 100
+            },
+            "pageMove": {
+              "medianMs": 0.5590707999999722,
+              "p95Ms": 0.5736374999998588,
+              "meanMs": 0.5597903124999629,
+              "operationsPerSample": 20
+            },
+            "selectionExtend": {
+              "medianMs": 0.5719012499999735,
+              "p95Ms": 0.6015583400000105,
+              "meanMs": 0.5787810835,
+              "operationsPerSample": 100
+            },
+            "boundaryJump": {
+              "medianMs": 0.7057520500000465,
+              "p95Ms": 0.7194021000001157,
+              "meanMs": 0.7055452050000077,
+              "operationsPerSample": 20
+            },
+            "fileJump": {
+              "medianMs": 0.6219562500000393,
+              "p95Ms": 0.6290646000001289,
+              "meanMs": 0.6232377100000304,
+              "operationsPerSample": 20
+            },
+            "focusedMove": {
+              "medianMs": 0.5763166700000147,
+              "p95Ms": 0.5924416700000075,
+              "meanMs": 0.5785428754999973,
+              "operationsPerSample": 100
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -110,7 +110,6 @@ try {
   const oldestTarget = commits.at(-1)!;
   const monthBase = git(repo, ["rev-parse", `${oldestTarget}^`]);
   const monthTarget = git(repo, ["rev-parse", "HEAD"]);
-
   const manifest: ScenarioManifest = {
     schemaVersion: 1,
     selection: {

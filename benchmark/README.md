@@ -4,7 +4,7 @@ This directory measures review performance against fixed Git commit pairs from a
 
 ## Privacy model
 
-- Real commit hashes are stored only in `benchmark/.private/scenarios.json`, which is ignored by Git and created with owner-only permissions.
+- External commit hashes and implementation refs are stored only under `benchmark/.private/`, which is ignored by Git; the scenario manifest is created with owner-only permissions.
 - The benchmark reads committed Git objects only. It does not include the external working tree.
 - Git is invoked with external diff drivers and text conversion disabled.
 - Raw diffs, file paths, source text, commit hashes, commit messages, repository names, and absolute repository paths are never written to benchmark results.
@@ -18,7 +18,7 @@ Aggregate file and line counts are intentionally retained so performance can be 
 
 `select-scenarios.ts` selects fixed commit pairs from a revision window:
 
-- `small`: 20th percentile commit diff by changed lines
+- `small`: 20th percentile single-commit diff by changed lines
 - `medium`: 50th percentile
 - `large`: 90th percentile
 - `month`: aggregate diff from the start of the window to `HEAD`
@@ -33,7 +33,29 @@ node --import tsx benchmark/select-scenarios.ts \
 
 ## Comparing implementations
 
-The comparison script exports clean snapshots of `origin/main` and `HEAD` into temporary directories, installs dependencies outside the checkout, runs identical benchmarks, and deletes all raw data afterward.
+The comparison script reads a private milestone manifest, exports each implementation into an isolated temporary directory, installs dependencies outside the checkout, and runs every implementation against the same fixed scenarios. Main is measured once; each milestone contains all preceding branch changes.
+
+The ignored `benchmark/.private/milestones.json` has this shape:
+
+```json
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "id": "main",
+    "label": "Main",
+    "ref": "origin/main",
+    "sourceTimestamp": "2026-01-01T00:00:00Z"
+  },
+  "milestones": [
+    {
+      "id": "example-fix",
+      "label": "With example perf fix",
+      "ref": "branch-ref",
+      "sourceTimestamp": "2026-01-02T00:00:00Z"
+    }
+  ]
+}
+```
 
 ```bash
 bash benchmark/compare.sh --repo /path/to/private/repository
@@ -42,14 +64,24 @@ bash benchmark/compare.sh --repo /path/to/private/repository
 Useful options:
 
 ```text
---baseline-ref <ref>  implementation baseline (default: origin/main)
---current-ref <ref>   implementation under test (default: HEAD)
---samples <count>     measured samples per metric (default: 10)
---warmups <count>     warmup samples per metric (default: 3)
---output <file>       anonymized result path
+--manifest <file>    private fixed-diff scenario manifest
+--milestones <file>  private cumulative implementation manifest
+--samples <count>    measured samples per implementation (default: 20)
+--warmups <count>    warmup samples per implementation (default: 5)
+--output <file>      anonymized series result path
 ```
 
-The generated `benchmark/results/latest.json` reports median, p95, percentage improvement, and speedup. Positive improvement percentages and speedups above `1.0` favor the current implementation.
+The generated `benchmark/results/latest.json` stores one Main measurement and a list of cumulative Branch milestone measurements. It does not duplicate Main or precompute comparisons.
+
+## Interactive dashboard
+
+The dependency-free dashboard dynamically loads `latest.json`. Choose any two timestamped implementation snapshots, workload size, and operation filters. The browser computes median speedup and improvement from the selected raw measurements, then renders baseline/comparison bars and a speedup overlay.
+
+```bash
+python3 -m http.server 4173 --directory benchmark/results
+```
+
+Open <http://127.0.0.1:4173/>. Use `?data=another-result.json` to load another result from the same server. When opening `index.html` directly, use the file picker if the browser blocks local JSON fetches.
 
 ## Metrics
 
@@ -58,6 +90,8 @@ The generated `benchmark/results/latest.json` reports median, p95, percentage im
 - `repeatedRender`: render an unchanged component repeatedly
 - `continuousMove`: alternate `j` and `k`, rendering after each input
 - `pageMove`: alternate Page Down and Page Up, rendering after each input
+- `selectionExtend`: alternate `J` and `K`, rendering after each input
+- `boundaryJump`: alternate `G` and `g`, rendering after each input
 - `fileJump`: alternate `]` and `[`, rendering after each input
 - `focusedMove`: focus a file, alternate `j` and `k`, and render each frame
 

@@ -178,6 +178,56 @@ describe("ReviewComponent", () => {
     assert.equal((component as any).selected, 10);
   });
 
+  it("navigates unfocused lines without building a visible-line index", () => {
+    const component = createComponent(buildLines(40));
+    const state = component as any;
+
+    state.selected = 10;
+    state.getVisibleLineIndexes = () => {
+      throw new Error("unfocused navigation should use direct line indexes");
+    };
+
+    component.handleInput("j");
+    assert.equal(state.selected, 11);
+    component.handleInput("k");
+    assert.equal(state.selected, 10);
+    component.handleInput("\x1b[6~");
+    assert.equal(state.selected, 19);
+    component.handleInput("g");
+    assert.equal(state.selected, 0);
+    component.handleInput("J");
+    assert.equal(state.selected, 1);
+    component.handleInput("K");
+    assert.equal(state.selected, 0);
+    component.handleInput("G");
+    assert.equal(state.selected, 39);
+
+    component.handleInput("j");
+    assert.equal(state.selected, 39);
+    component.handleInput("\x1b[6~");
+    assert.equal(state.selected, 39);
+
+    state.selected = 0;
+    component.handleInput("k");
+    assert.equal(state.selected, 0);
+    component.handleInput("\x1b[5~");
+    assert.equal(state.selected, 0);
+
+    state.navigation.clearSelection();
+    state.selected = 38;
+    component.handleInput("J");
+    assert.equal(state.selected, 39);
+    component.handleInput("J");
+    assert.equal(state.selected, 39);
+
+    state.navigation.clearSelection();
+    state.selected = 1;
+    component.handleInput("K");
+    assert.equal(state.selected, 0);
+    component.handleInput("K");
+    assert.equal(state.selected, 0);
+  });
+
   it("lazily builds only visible rows on the initial unified render", () => {
     const component = createComponent(buildLines(100));
 
@@ -473,6 +523,26 @@ describe("ReviewComponent", () => {
     assert.match(output, /src\/a\.ts/);
     assert.doesNotMatch(output, /src\/b\.ts/);
     assert.match(output, /\[focused\]/);
+  });
+
+  it("keeps boundary and selection navigation inside the focused file", () => {
+    const component = createComponent(buildMultiFileLines());
+    const state = component as any;
+
+    state.selected = 2;
+    component.handleInput("f");
+    state.getVisibleLineIndexes = () => {
+      throw new Error("focused navigation should use section bounds");
+    };
+
+    component.handleInput("g");
+    assert.equal(state.selected, 0);
+    component.handleInput("G");
+    assert.equal(state.selected, 2);
+    component.handleInput("K");
+    assert.equal(state.selected, 1);
+    component.handleInput("J");
+    assert.equal(state.selected, 2);
   });
 
   it("jumps between files with bracket keys", () => {

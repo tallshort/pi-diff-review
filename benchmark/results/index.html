@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Diff Review Performance</title>
+    <link rel="stylesheet" href="./dashboard.css?v=22" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">PI DIFF REVIEW</p>
+          <p class="subtitle">
+            Compare any two measured implementation snapshots.
+          </p>
+        </div>
+        <span class="privacy">Privacy verified</span>
+      </header>
+
+      <div id="status" class="status">Loading <code>latest.json</code>…</div>
+      <nav
+        id="scenarios"
+        class="scenarios"
+        aria-label="Benchmark sample size"
+      ></nav>
+
+      <section
+        class="implementation-picker"
+        aria-label="Implementation comparison"
+      >
+        <label class="implementation baseline-implementation">
+          <span>Baseline</span>
+          <select id="baseline"></select>
+          <time id="baseline-time"></time>
+        </label>
+        <span class="comparison-arrow" aria-hidden="true">→</span>
+        <label class="implementation branch-implementation">
+          <span>Comparison</span>
+          <select id="milestone"></select>
+          <time id="milestone-time"></time>
+        </label>
+      </section>
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <h2 id="scenario-title">Performance by operation</h2>
+            <p id="scenario-detail"></p>
+          </div>
+          <div class="legend" aria-label="Chart legend">
+            <span><i class="main-key"></i>Baseline</span>
+            <span><i class="branch-key"></i>Comparison</span>
+            <span><i class="speedup-key"></i>Speedup</span>
+          </div>
+        </div>
+        <div
+          class="operation-filters"
+          role="group"
+          aria-labelledby="operations-label"
+        >
+          <span id="operations-label">Operations</span>
+          <div id="operation-filters"></div>
+        </div>
+        <div class="chart-scroll">
+          <svg
+            id="chart"
+            class="chart"
+            viewBox="0 0 1000 500"
+            role="img"
+            aria-labelledby="chart-title chart-description"
+          >
+            <title id="chart-title">
+              Baseline and comparison performance by operation
+            </title>
+            <desc id="chart-description">
+              Grouped baseline and comparison bars on a linear millisecond axis
+              with a linear speedup line overlay.
+            </desc>
+          </svg>
+        </div>
+        <p class="chart-note">
+          Bars use the left linear millisecond axis; the speedup line uses the
+          right linear axis.
+        </p>
+        <section
+          id="operation-guide"
+          class="operation-guide"
+          aria-label="Benchmark operation definitions"
+        ></section>
+      </section>
+
+      <footer>
+        <span id="environment"></span>
+        <label class="file-label">
+          Load another result
+          <input id="file" type="file" accept="application/json,.json" />
+        </label>
+      </footer>
+    </main>
+    <script type="module" src="./dashboard.js?v=19"></script>
+  </body>
+</html>

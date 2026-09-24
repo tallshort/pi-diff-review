@@ -1,33 +1,27 @@
 # TODO
 
-## Optimize unfocused diff navigation
+No open performance work is currently tracked.
 
-**Priority:** High  
-**Scope:** `src/review/component.ts`
+## Completed
 
-### Problem
+### Optimize unfocused diff navigation
 
-When no file is focused, `move()` calls `getVisibleLineIndexes()` on every navigation input and then searches that newly allocated array with `indexOf(this.selected)`. Since every diff line is visible in this mode, each `j`/`k`, arrow-key, or page movement performs `O(total lines)` work and allocates an array proportional to the diff size.
+`move()`, `extendSelection()`, and `jumpToBoundary()` now clamp directly against contiguous line or focused-file bounds instead of allocating and scanning the complete visible-line index array.
 
-`jumpToBoundary()` also builds the full visible-line index array even though the boundaries are known.
+Verified behavior:
 
-### Proposed change
+- Unfocused single-line and page navigation remain clamped at both diff boundaries.
+- Focused navigation and selection remain constrained to the active file.
+- Start/end jumps work in focused and unfocused modes.
+- A regression test exercises the public input path while making visible-index construction fail.
 
-- In unfocused mode, clamp `this.selected + delta` directly to `0..this.lines.length - 1` and pass it to `navigation.setSelected()`.
-- Keep the existing focused-file bounds behavior.
-- In unfocused `jumpToBoundary()`, jump directly to index `0` or `this.lines.length - 1`.
-- Avoid calling `getVisibleLineIndexes()` for these paths.
+Measured against the immediately previous `reviewed-count` milestone using the fixed anonymized snapshots in `benchmark/results/latest.json`:
 
-### Expected benefit
+| Operation           | Small (45 lines) | Medium (203 lines) | Large (2,368 lines) | Month (42,455 lines) |
+| ------------------- | ---------------: | -----------------: | ------------------: | -------------------: |
+| Continuous move     |            +0.9% |              +1.1% |               -0.2% |               +27.4% |
+| Page move           |            -0.2% |              +1.8% |               +2.8% |               +25.3% |
+| Selection extension |            -0.7% |              +0.1% |               +1.3% |               +28.0% |
+| Boundary jump       |            -1.2% |              +1.3% |               +2.0% |               +21.4% |
 
-- Reduce ordinary navigation from `O(total lines)` to `O(1)` per input.
-- Eliminate a full-size temporary array allocation on every movement.
-- Improve continuous scrolling and page navigation on large diffs with a small, low-risk change.
-
-### Acceptance criteria
-
-- Unfocused single-line and page navigation remain correctly clamped at both diff boundaries.
-- Focused-file navigation remains constrained to the active file.
-- Start/end boundary navigation works in focused and unfocused modes.
-- A regression test fails if unfocused movement or boundary navigation calls `getVisibleLineIndexes()`.
-- `npm run format`, `npm test`, and `npm run typecheck` pass.
+Small-, medium-, and large-workload differences are within measurement noise. The improvement becomes clear on month-aggregate diffs, as expected from removing `O(total lines)` allocation and scanning from each input.

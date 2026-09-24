@@ -183,6 +183,18 @@ function scenario(
       warmups,
       20,
     ),
+    selectionExtend: measure(
+      () => batch(setup, moves, inputAction("J", "K")),
+      samples,
+      warmups,
+      moves,
+    ),
+    boundaryJump: measure(
+      () => batch(setup, 20, inputAction("G", "g")),
+      samples,
+      warmups,
+      20,
+    ),
   };
   if (files > 1) {
     metrics.fileJump = measure(
