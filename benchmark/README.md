@@ -85,7 +85,6 @@ Open <http://127.0.0.1:4173/>. Use `?data=another-result.json` to load another r
 
 ## Metrics
 
-- `parse`: parse the raw Git diff into review lines
 - `initialRender`: construct the component and render the first frame
 - `repeatedRender`: render an unchanged component repeatedly
 - `continuousMove`: alternate `j` and `k`, rendering after each input
@@ -93,6 +92,7 @@ Open <http://127.0.0.1:4173/>. Use `?data=another-result.json` to load another r
 - `selectionExtend`: alternate `J` and `K`, rendering after each input
 - `boundaryJump`: alternate `G` and `g`, rendering after each input
 - `fileJump`: alternate `]` and `[`, rendering after each input
+- `focusedFileJump`: focus a file, alternate `]` and `[`, and render each frame
 - `focusedMove`: focus a file, alternate `j` and `k`, and render each frame
 
 Run comparisons on an otherwise idle machine. Compare trends across multiple runs rather than treating sub-millisecond differences as definitive.

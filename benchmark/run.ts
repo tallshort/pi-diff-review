@@ -127,15 +127,6 @@ function scenario(
   warmups: number,
   width: number,
 ) {
-  const parse = measure(
-    () => {
-      const started = performance.now();
-      blackhole += parseDiff(diff).length;
-      return performance.now() - started;
-    },
-    samples,
-    warmups,
-  );
   const lines = parseDiff(diff);
   const files = new Set(
     lines.flatMap((line) => (line.filePath ? [line.filePath] : [])),
@@ -155,7 +146,6 @@ function scenario(
       renderAction(instance);
     };
   const metrics: Record<string, Metric> = {
-    parse,
     initialRender: measure(
       () => {
         const started = performance.now();
@@ -199,6 +189,16 @@ function scenario(
   if (files > 1) {
     metrics.fileJump = measure(
       () => batch(setup, 20, inputAction("]", "[")),
+      samples,
+      warmups,
+      20,
+    );
+    metrics.focusedFileJump = measure(
+      () => {
+        const instance = setup();
+        instance.handleInput("f");
+        return batch(() => instance, 20, inputAction("]", "["));
+      },
       samples,
       warmups,
       20,

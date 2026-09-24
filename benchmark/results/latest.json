@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-24T11:15:42.290Z",
+  "generatedAt": "2026-09-24T12:00:46.457Z",
   "privacy": {
     "containsRepositoryPaths": false,
     "containsCommitRefs": false,
@@ -30,52 +30,46 @@
           "files": 1
         },
         "metrics": {
-          "parse": {
-            "medianMs": 0.10625000000004547,
-            "p95Ms": 0.13175000000001091,
-            "meanMs": 0.10843745000001377,
-            "operationsPerSample": 1
-          },
           "initialRender": {
-            "medianMs": 0.9726249999999936,
-            "p95Ms": 1.179625000000101,
-            "meanMs": 0.9993103000000019,
+            "medianMs": 0.9110000000000582,
+            "p95Ms": 0.9928340000000162,
+            "meanMs": 0.928908400000006,
             "operationsPerSample": 1
           },
           "repeatedRender": {
-            "medianMs": 0.47107083333332866,
-            "p95Ms": 0.51101666666666,
-            "meanMs": 0.47801951666666653,
+            "medianMs": 0.46339583333332635,
+            "p95Ms": 0.48009029999999864,
+            "meanMs": 0.46366701499999996,
             "operationsPerSample": 30
           },
           "continuousMove": {
-            "medianMs": 0.48302545555555604,
-            "p95Ms": 0.5672129555555583,
-            "meanMs": 0.5030909477777782,
+            "medianMs": 0.4677634222222221,
+            "p95Ms": 0.4785370333333352,
+            "meanMs": 0.468704652222223,
             "operationsPerSample": 90
           },
           "pageMove": {
-            "medianMs": 0.5110479499999883,
-            "p95Ms": 0.5819479000000001,
-            "meanMs": 0.5251716749999956,
+            "medianMs": 0.4683917000000065,
+            "p95Ms": 0.4973228999999947,
+            "meanMs": 0.47312761000000136,
             "operationsPerSample": 20
           },
           "selectionExtend": {
-            "medianMs": 0.5083564777777813,
-            "p95Ms": 0.5259833333333316,
-            "meanMs": 0.5112307400000007,
+            "medianMs": 0.476125922222223,
+            "p95Ms": 0.49153935555555106,
+            "meanMs": 0.4777081949999989,
             "operationsPerSample": 90
           },
           "boundaryJump": {
-            "medianMs": 0.4821145500000057,
-            "p95Ms": 0.493618749999996,
-            "meanMs": 0.4830084299999998,
+            "medianMs": 0.4777666500000123,
+            "p95Ms": 0.5070854000000053,
+            "meanMs": 0.4824265650000029,
             "operationsPerSample": 20
           },
           "focusedMove": {
-            "medianMs": 0.745386577777784,
-            "p95Ms": 0.759876388888885,
-            "meanMs": 0.7482130322222225,
+            "medianMs": 0.7399523111111093,
+            "p95Ms": 0.8116717666666672,
+            "meanMs": 0.7474284949999996,
             "operationsPerSample": 90
           }
         }
@@ -89,58 +83,58 @@
           "files": 3
         },
         "metrics": {
-          "parse": {
-            "medianMs": 0.1817909999999756,
-            "p95Ms": 0.20887500000026193,
-            "meanMs": 0.18741875000005165,
-            "operationsPerSample": 1
-          },
           "initialRender": {
-            "medianMs": 2.963082999999642,
-            "p95Ms": 3.4149999999999636,
-            "meanMs": 3.0410751000001257,
+            "medianMs": 2.826208000000406,
+            "p95Ms": 3.3284169999997175,
+            "meanMs": 2.897347900000068,
             "operationsPerSample": 1
           },
           "repeatedRender": {
-            "medianMs": 0.27666110000000116,
-            "p95Ms": 0.29437776666666954,
-            "meanMs": 0.2806806216666685,
+            "medianMs": 0.2734138999999838,
+            "p95Ms": 0.2863180333333427,
+            "meanMs": 0.2758891016666667,
             "operationsPerSample": 30
           },
           "continuousMove": {
-            "medianMs": 0.27509374999999636,
-            "p95Ms": 0.28385166999998546,
-            "meanMs": 0.2757765419999978,
+            "medianMs": 0.2697691600000053,
+            "p95Ms": 0.2771200000000044,
+            "meanMs": 0.2698319575000005,
             "operationsPerSample": 100
           },
           "pageMove": {
-            "medianMs": 0.2815312499999891,
-            "p95Ms": 0.31699164999999996,
-            "meanMs": 0.28630260250001816,
+            "medianMs": 0.28037295000003726,
+            "p95Ms": 0.288091649999933,
+            "meanMs": 0.2817501100000072,
             "operationsPerSample": 20
           },
           "selectionExtend": {
-            "medianMs": 0.2792008299999907,
-            "p95Ms": 0.29252959000001283,
-            "meanMs": 0.2814207484999997,
+            "medianMs": 0.27456374999999755,
+            "p95Ms": 0.29358833000000234,
+            "meanMs": 0.27685362700000127,
             "operationsPerSample": 100
           },
           "boundaryJump": {
-            "medianMs": 0.22816874999998618,
-            "p95Ms": 0.23560834999998406,
-            "meanMs": 0.22917749500000806,
+            "medianMs": 0.228637499999968,
+            "p95Ms": 0.23619584999996732,
+            "meanMs": 0.22831563249998457,
             "operationsPerSample": 20
           },
           "fileJump": {
-            "medianMs": 0.28989375000001016,
-            "p95Ms": 0.34610210000000735,
-            "meanMs": 0.29784718500000507,
+            "medianMs": 0.28276875000001384,
+            "p95Ms": 0.29132915000000137,
+            "meanMs": 0.2834254174999932,
+            "operationsPerSample": 20
+          },
+          "focusedFileJump": {
+            "medianMs": 1.0292312500000662,
+            "p95Ms": 1.091637499999979,
+            "meanMs": 1.028976250000019,
             "operationsPerSample": 20
           },
           "focusedMove": {
-            "medianMs": 0.9546899999999914,
-            "p95Ms": 0.9954962500000147,
-            "meanMs": 0.9597437925000003,
+            "medianMs": 0.9274424999999974,
+            "p95Ms": 0.9479487499999959,
+            "meanMs": 0.9263585014999979,
             "operationsPerSample": 100
           }
         }
@@ -154,58 +148,58 @@
           "files": 20
         },
         "metrics": {
-          "parse": {
-            "medianMs": 1.350416999999652,
-            "p95Ms": 1.909417000000758,
-            "meanMs": 1.4451500500002112,
-            "operationsPerSample": 1
-          },
           "initialRender": {
-            "medianMs": 27.615874999999505,
-            "p95Ms": 28.864332999999533,
-            "meanMs": 27.81704364999978,
+            "medianMs": 27.579084000000876,
+            "p95Ms": 28.564666000000216,
+            "meanMs": 27.724154199999884,
             "operationsPerSample": 1
           },
           "repeatedRender": {
-            "medianMs": 0.744961133333345,
-            "p95Ms": 0.7609347333333062,
-            "meanMs": 0.7456945883333235,
+            "medianMs": 0.7216861333333023,
+            "p95Ms": 0.7401416666666288,
+            "meanMs": 0.7243530533333311,
             "operationsPerSample": 30
           },
           "continuousMove": {
-            "medianMs": 0.7433337500000198,
-            "p95Ms": 0.7537816699999894,
-            "meanMs": 0.7448307084999997,
+            "medianMs": 0.7363695899999948,
+            "p95Ms": 0.7533200000000033,
+            "meanMs": 0.734585248999998,
             "operationsPerSample": 100
           },
           "pageMove": {
-            "medianMs": 0.776208349999979,
-            "p95Ms": 0.7994437499999549,
-            "meanMs": 0.7807005224999921,
+            "medianMs": 0.7486333499999092,
+            "p95Ms": 0.7947103999998945,
+            "meanMs": 0.7542817699999798,
             "operationsPerSample": 20
           },
           "selectionExtend": {
-            "medianMs": 0.7531383299999652,
-            "p95Ms": 0.790705420000013,
-            "meanMs": 0.7613570014999986,
+            "medianMs": 0.7304291600000216,
+            "p95Ms": 0.7364108399999896,
+            "meanMs": 0.7292850419999957,
             "operationsPerSample": 100
           },
           "boundaryJump": {
-            "medianMs": 0.6524062500000583,
-            "p95Ms": 0.6841645999998945,
-            "meanMs": 0.6581188524999744,
+            "medianMs": 0.636993750000147,
+            "p95Ms": 0.6668375000001106,
+            "meanMs": 0.6432640624999931,
             "operationsPerSample": 20
           },
           "fileJump": {
-            "medianMs": 0.7905791999999565,
-            "p95Ms": 0.8197562499999549,
-            "meanMs": 0.7939338624999891,
+            "medianMs": 0.763958300000013,
+            "p95Ms": 0.8019520499999999,
+            "meanMs": 0.7668383350000113,
+            "operationsPerSample": 20
+          },
+          "focusedFileJump": {
+            "medianMs": 0.7015062500000567,
+            "p95Ms": 0.7115291500000239,
+            "meanMs": 0.7035973949999879,
             "operationsPerSample": 20
           },
           "focusedMove": {
-            "medianMs": 0.769673330000005,
-            "p95Ms": 0.7794133399999918,
-            "meanMs": 0.7690670215000011,
+            "medianMs": 0.7582949999999983,
+            "p95Ms": 0.7666366700000071,
+            "meanMs": 0.7555342084999993,
             "operationsPerSample": 100
           }
         }
@@ -219,58 +213,58 @@
           "files": 197
         },
         "metrics": {
-          "parse": {
-            "medianMs": 15.368875000000116,
-            "p95Ms": 20.74812500000189,
-            "meanMs": 16.175218849999872,
-            "operationsPerSample": 1
-          },
           "initialRender": {
-            "medianMs": 1260.3214180000068,
-            "p95Ms": 1272.013417000002,
-            "meanMs": 1260.3628071000014,
+            "medianMs": 1225.4920429999984,
+            "p95Ms": 1248.6940010000035,
+            "meanMs": 1228.7058507000002,
             "operationsPerSample": 1
           },
           "repeatedRender": {
-            "medianMs": 1.2035055333331306,
-            "p95Ms": 1.3689444333329448,
-            "meanMs": 1.2264386799999922,
+            "medianMs": 1.1376333333333606,
+            "p95Ms": 1.1737569333335462,
+            "meanMs": 1.1456316016667065,
             "operationsPerSample": 30
           },
           "continuousMove": {
-            "medianMs": 1.3462641700000677,
-            "p95Ms": 1.3799679199999082,
-            "meanMs": 1.3492971454999931,
+            "medianMs": 1.3107654199999523,
+            "p95Ms": 1.3395674999999756,
+            "meanMs": 1.3124056464999887,
             "operationsPerSample": 100
           },
           "pageMove": {
-            "medianMs": 1.3633791500004009,
-            "p95Ms": 1.3941646000006584,
-            "meanMs": 1.3662257325001703,
+            "medianMs": 1.3449145499995212,
+            "p95Ms": 1.3868875000000116,
+            "meanMs": 1.3495824950001407,
             "operationsPerSample": 20
           },
           "selectionExtend": {
-            "medianMs": 1.3338937499999883,
-            "p95Ms": 1.3611804100000882,
-            "meanMs": 1.3370908545000275,
+            "medianMs": 1.3233658399997512,
+            "p95Ms": 1.3401054200000362,
+            "meanMs": 1.3246029595,
             "operationsPerSample": 100
           },
           "boundaryJump": {
-            "medianMs": 1.4703999999997905,
-            "p95Ms": 1.5003854499998852,
-            "meanMs": 1.4689973975001338,
+            "medianMs": 1.4681104499992217,
+            "p95Ms": 1.5229604000007384,
+            "meanMs": 1.4685990600001242,
             "operationsPerSample": 20
           },
           "fileJump": {
-            "medianMs": 1.2884166499992715,
-            "p95Ms": 1.3288270999997622,
-            "meanMs": 1.297225007499874,
+            "medianMs": 1.2732812499991268,
+            "p95Ms": 1.3129041500011227,
+            "meanMs": 1.278537285000057,
+            "operationsPerSample": 20
+          },
+          "focusedFileJump": {
+            "medianMs": 1.4065083500012405,
+            "p95Ms": 1.4256479500007118,
+            "meanMs": 1.4088997925002331,
             "operationsPerSample": 20
           },
           "focusedMove": {
-            "medianMs": 1.4663729199999944,
-            "p95Ms": 1.4839591699998709,
-            "meanMs": 1.4626425849999796,
+            "medianMs": 1.449635830000043,
+            "p95Ms": 1.46705667000002,
+            "meanMs": 1.4498727510000025,
             "operationsPerSample": 100
           }
         }
@@ -293,52 +287,46 @@
             "files": 1
           },
           "metrics": {
-            "parse": {
-              "medianMs": 0.0941250000000764,
-              "p95Ms": 0.12749999999994088,
-              "meanMs": 0.10149575000001505,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 0.8874589999999216,
-              "p95Ms": 0.9672499999999218,
-              "meanMs": 0.9001958499999887,
+              "medianMs": 0.8909590000000662,
+              "p95Ms": 0.9859160000000884,
+              "meanMs": 0.9111811500000044,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.4808666666666644,
-              "p95Ms": 0.49131250000000365,
-              "meanMs": 0.48121298333333334,
+              "medianMs": 0.47151666666666947,
+              "p95Ms": 0.48496946666666646,
+              "meanMs": 0.4736053466666664,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.4895717666666643,
-              "p95Ms": 0.5168439777777772,
-              "meanMs": 0.492366528333333,
+              "medianMs": 0.4860902777777761,
+              "p95Ms": 0.4909523111111109,
+              "meanMs": 0.4855853016666668,
               "operationsPerSample": 90
             },
             "pageMove": {
-              "medianMs": 0.4781437500000038,
-              "p95Ms": 0.4906020500000068,
-              "meanMs": 0.47965375000000005,
+              "medianMs": 0.4769416500000034,
+              "p95Ms": 0.4854229000000032,
+              "meanMs": 0.47788728749999904,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.4965240777777783,
-              "p95Ms": 0.5015986111111084,
-              "meanMs": 0.4963498844444433,
+              "medianMs": 0.49046017777777706,
+              "p95Ms": 0.4941106555555557,
+              "meanMs": 0.48921745500000047,
               "operationsPerSample": 90
             },
             "boundaryJump": {
-              "medianMs": 0.4894708000000264,
-              "p95Ms": 0.5035082999999758,
-              "meanMs": 0.49050718249999586,
+              "medianMs": 0.4896937500000149,
+              "p95Ms": 0.49668539999997846,
+              "meanMs": 0.4919997924999916,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.48878564444443734,
-              "p95Ms": 0.4975189777777814,
-              "meanMs": 0.4907768050000005,
+              "medianMs": 0.4871805555555511,
+              "p95Ms": 0.4910004555555639,
+              "meanMs": 0.48727252166666657,
               "operationsPerSample": 90
             }
           }
@@ -352,58 +340,58 @@
             "files": 3
           },
           "metrics": {
-            "parse": {
-              "medianMs": 0.17654099999981554,
-              "p95Ms": 0.23220899999978428,
-              "meanMs": 0.18663544999994883,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 2.5306250000003274,
-              "p95Ms": 2.755583000000115,
-              "meanMs": 2.558483199999955,
+              "medianMs": 2.539458000000195,
+              "p95Ms": 2.6507919999994556,
+              "meanMs": 2.5661540499998865,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.2766513666666773,
-              "p95Ms": 0.2845735999999912,
-              "meanMs": 0.277567710000003,
+              "medianMs": 0.28311389999998937,
+              "p95Ms": 0.28894303333333177,
+              "meanMs": 0.2852638866666621,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.2774279100000058,
-              "p95Ms": 0.2852125000000069,
-              "meanMs": 0.2782467500000012,
+              "medianMs": 0.2781287500000053,
+              "p95Ms": 0.2808629100000053,
+              "meanMs": 0.2781340005000011,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.2890125000000353,
-              "p95Ms": 0.30516250000000583,
-              "meanMs": 0.2924350049999975,
+              "medianMs": 0.2850229000000127,
+              "p95Ms": 0.30666664999998827,
+              "meanMs": 0.28910999999999376,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.2793458400000054,
-              "p95Ms": 0.2881729199999972,
-              "meanMs": 0.28043954249999936,
+              "medianMs": 0.2776933300000019,
+              "p95Ms": 0.3010641699999905,
+              "meanMs": 0.28054100150000105,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 0.22928124999998545,
-              "p95Ms": 0.23694164999997155,
-              "meanMs": 0.23040697750000616,
+              "medianMs": 0.2275749999999789,
+              "p95Ms": 0.23353749999996581,
+              "meanMs": 0.22822500500000387,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.2867832999999337,
-              "p95Ms": 0.30565829999995914,
-              "meanMs": 0.2908665575000032,
+              "medianMs": 0.2849187499999971,
+              "p95Ms": 0.29467915000004724,
+              "meanMs": 0.28846458000000896,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.37203749999998764,
+              "p95Ms": 0.3827687500000138,
+              "meanMs": 0.3725524975000007,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.2814074999999866,
-              "p95Ms": 0.286138749999991,
-              "meanMs": 0.28161435450000044,
+              "medianMs": 0.2834916599999997,
+              "p95Ms": 0.28944958000000043,
+              "meanMs": 0.2840023955000033,
               "operationsPerSample": 100
             }
           }
@@ -417,58 +405,58 @@
             "files": 20
           },
           "metrics": {
-            "parse": {
-              "medianMs": 1.4353329999994457,
-              "p95Ms": 1.697374999999738,
-              "meanMs": 1.435349799999949,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 21.68895800000064,
-              "p95Ms": 22.265416000000187,
-              "meanMs": 21.70076665000024,
+              "medianMs": 22.67737500000112,
+              "p95Ms": 23.620457999999417,
+              "meanMs": 22.632664799999837,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.7405625000000025,
-              "p95Ms": 0.7905194333333687,
-              "meanMs": 0.7458989616666742,
+              "medianMs": 0.7483861000000009,
+              "p95Ms": 0.7661361333333238,
+              "meanMs": 0.757804308333325,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.750836249999993,
-              "p95Ms": 0.7631408300000112,
-              "meanMs": 0.751730145999999,
+              "medianMs": 0.7551708400000098,
+              "p95Ms": 0.7762070900000072,
+              "meanMs": 0.7568967504999993,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.6876145500000348,
-              "p95Ms": 0.7015354500000285,
-              "meanMs": 0.6894461500000079,
+              "medianMs": 0.6937103999999635,
+              "p95Ms": 0.7066895999999361,
+              "meanMs": 0.6950173024999958,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.7433445799999754,
-              "p95Ms": 0.7498208299999897,
-              "meanMs": 0.743617062499994,
+              "medianMs": 0.758338760000006,
+              "p95Ms": 0.7699320799999987,
+              "meanMs": 0.7592169384999978,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 0.564904149999893,
-              "p95Ms": 0.5848916499999177,
-              "meanMs": 0.568812190000026,
+              "medianMs": 0.5784229499999128,
+              "p95Ms": 0.5902853999999934,
+              "meanMs": 0.5782959374999792,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.6700000000000728,
-              "p95Ms": 0.6900145999999949,
-              "meanMs": 0.6751474000000326,
+              "medianMs": 0.6841791999999259,
+              "p95Ms": 0.6979958500000066,
+              "meanMs": 0.6876461474999632,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.5810291499999949,
+              "p95Ms": 0.5886478999998872,
+              "meanMs": 0.5815148950000093,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.5957824999999866,
-              "p95Ms": 0.6061920900000041,
-              "meanMs": 0.5981739580000048,
+              "medianMs": 0.6102970899999854,
+              "p95Ms": 0.6199062499999854,
+              "meanMs": 0.6130103334999949,
               "operationsPerSample": 100
             }
           }
@@ -482,58 +470,58 @@
             "files": 197
           },
           "metrics": {
-            "parse": {
-              "medianMs": 15.482665999999881,
-              "p95Ms": 21.140542000001005,
-              "meanMs": 16.314939500000218,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 274.48725000000195,
-              "p95Ms": 281.2011249999996,
-              "meanMs": 275.64775210000005,
+              "medianMs": 280.486832999999,
+              "p95Ms": 283.5178339999984,
+              "meanMs": 280.15779600000025,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 1.0394486333333286,
-              "p95Ms": 1.0820930333332701,
-              "meanMs": 1.04545909833334,
+              "medianMs": 1.0386097333333357,
+              "p95Ms": 1.12875973333333,
+              "meanMs": 1.0461780550000186,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 1.2065245799999684,
-              "p95Ms": 1.2291504200000054,
-              "meanMs": 1.2092986069999971,
+              "medianMs": 1.201568330000009,
+              "p95Ms": 1.224911249999932,
+              "meanMs": 1.202378291500001,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 1.2661479000002145,
-              "p95Ms": 1.3153812500000641,
-              "meanMs": 1.2710700999999973,
+              "medianMs": 1.2378208500002075,
+              "p95Ms": 1.2779062499997962,
+              "meanMs": 1.2454165649999962,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 1.2202712499999324,
-              "p95Ms": 1.2589650000000256,
-              "meanMs": 1.222432333000008,
+              "medianMs": 1.2071733400000084,
+              "p95Ms": 1.2206904200000281,
+              "meanMs": 1.2083314395000053,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 1.3643333499996515,
-              "p95Ms": 1.4419624999994993,
-              "meanMs": 1.3785715675000394,
+              "medianMs": 1.3459937499996157,
+              "p95Ms": 1.370850000000064,
+              "meanMs": 1.3490090599999527,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 1.1366374999997788,
-              "p95Ms": 1.1783833499997853,
-              "meanMs": 1.1111951000000044,
+              "medianMs": 1.1114395999997213,
+              "p95Ms": 1.144329149999976,
+              "meanMs": 1.0798978099999657,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.8753187499998603,
+              "p95Ms": 0.8958979000002728,
+              "meanMs": 0.8775692675000755,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 1.0421570800000337,
-              "p95Ms": 1.062132500000007,
-              "meanMs": 1.0445457919999899,
+              "medianMs": 1.026811250000028,
+              "p95Ms": 1.0400820799999928,
+              "meanMs": 1.0289632100000161,
               "operationsPerSample": 100
             }
           }
@@ -555,52 +543,46 @@
             "files": 1
           },
           "metrics": {
-            "parse": {
-              "medianMs": 0.11333300000001145,
-              "p95Ms": 0.14604099999996834,
-              "meanMs": 0.12016450000000418,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 0.8045839999999771,
-              "p95Ms": 0.8513329999999542,
-              "meanMs": 0.8055416500000149,
+              "medianMs": 0.8085419999999885,
+              "p95Ms": 0.8676250000000891,
+              "meanMs": 0.8171437499999967,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.482509699999999,
-              "p95Ms": 0.4909652666666678,
-              "meanMs": 0.4832868750000007,
+              "medianMs": 0.47961946666666033,
+              "p95Ms": 0.48963889999999993,
+              "meanMs": 0.48059854500000043,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.49568565555555827,
-              "p95Ms": 0.5100777777777795,
-              "meanMs": 0.49563504777777856,
+              "medianMs": 0.4878157444444443,
+              "p95Ms": 0.4941435222222228,
+              "meanMs": 0.48790069388888824,
               "operationsPerSample": 90
             },
             "pageMove": {
-              "medianMs": 0.48444165000000794,
-              "p95Ms": 0.4982583500000146,
-              "meanMs": 0.48804760250000073,
+              "medianMs": 0.48057290000001557,
+              "p95Ms": 0.49002499999999144,
+              "meanMs": 0.48389947749999696,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.49332453333333637,
-              "p95Ms": 0.49902314444444124,
-              "meanMs": 0.4933330322222223,
+              "medianMs": 0.49351852222222686,
+              "p95Ms": 0.5020962999999988,
+              "meanMs": 0.49338819388888877,
               "operationsPerSample": 90
             },
             "boundaryJump": {
-              "medianMs": 0.4961749999999938,
-              "p95Ms": 0.5038896000000023,
-              "meanMs": 0.4974689599999989,
+              "medianMs": 0.4907125000000178,
+              "p95Ms": 0.49622079999999186,
+              "meanMs": 0.49025385500000773,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.5000351888888872,
-              "p95Ms": 0.5111583333333328,
-              "meanMs": 0.5003659261111105,
+              "medianMs": 0.48998749999999647,
+              "p95Ms": 0.49420093333333676,
+              "meanMs": 0.4900873155555555,
               "operationsPerSample": 90
             }
           }
@@ -614,58 +596,58 @@
             "files": 3
           },
           "metrics": {
-            "parse": {
-              "medianMs": 0.18383300000004965,
-              "p95Ms": 0.21095900000000256,
-              "meanMs": 0.18872709999996004,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 0.9555000000000291,
-              "p95Ms": 1.0303750000002765,
-              "meanMs": 0.9732208500000524,
+              "medianMs": 0.9061670000000959,
+              "p95Ms": 0.9898329999996349,
+              "meanMs": 0.9126604499999302,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.2876208333333428,
-              "p95Ms": 0.29358749999998207,
-              "meanMs": 0.2885886783333354,
+              "medianMs": 0.284086099999998,
+              "p95Ms": 0.2915166666666664,
+              "meanMs": 0.2852932633333345,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.2831208300000071,
-              "p95Ms": 0.2902537500000017,
-              "meanMs": 0.28418193800000113,
+              "medianMs": 0.28066208000000187,
+              "p95Ms": 0.2851937499999985,
+              "meanMs": 0.2811731255000013,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.2880166499999632,
-              "p95Ms": 0.29422085000001064,
-              "meanMs": 0.28952791499999875,
+              "medianMs": 0.28976040000002284,
+              "p95Ms": 0.2964562500000284,
+              "meanMs": 0.2898753175000002,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.2853412500000013,
-              "p95Ms": 0.30164084,
-              "meanMs": 0.2873381055000027,
+              "medianMs": 0.2813958300000013,
+              "p95Ms": 0.28725916999999757,
+              "meanMs": 0.2824576864999999,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 0.2545083500000146,
-              "p95Ms": 0.2631228999999621,
-              "meanMs": 0.2548761450000029,
+              "medianMs": 0.25134375000006914,
+              "p95Ms": 0.26102499999997236,
+              "meanMs": 0.25213573500000624,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.3135874999999942,
-              "p95Ms": 0.32199584999998476,
-              "meanMs": 0.3138831274999939,
+              "medianMs": 0.31123539999998684,
+              "p95Ms": 0.32451039999996284,
+              "meanMs": 0.31204426749998676,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.3775312499999927,
+              "p95Ms": 0.3863021000000117,
+              "meanMs": 0.37879771500000514,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.28802292000000307,
-              "p95Ms": 0.2921312500000022,
-              "meanMs": 0.2880114580000009,
+              "medianMs": 0.28647292000001473,
+              "p95Ms": 0.28904333000000404,
+              "meanMs": 0.28559485450000005,
               "operationsPerSample": 100
             }
           }
@@ -679,58 +661,58 @@
             "files": 20
           },
           "metrics": {
-            "parse": {
-              "medianMs": 1.4083750000008877,
-              "p95Ms": 1.725083999999697,
-              "meanMs": 1.4521875499999624,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 1.3459170000005543,
-              "p95Ms": 1.5637920000008307,
-              "meanMs": 1.3789271999998163,
+              "medianMs": 1.251124999998865,
+              "p95Ms": 1.299708999998984,
+              "meanMs": 1.251160549999895,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.6933610999999776,
-              "p95Ms": 0.6987999999999981,
-              "meanMs": 0.6948300700000012,
+              "medianMs": 0.6817527666666138,
+              "p95Ms": 0.6967763666666845,
+              "meanMs": 0.6830381933333289,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.7735562500000015,
-              "p95Ms": 0.7827845799999886,
-              "meanMs": 0.7748121474999998,
+              "medianMs": 0.761577500000003,
+              "p95Ms": 0.7699145800000042,
+              "meanMs": 0.7621137909999989,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.7026874999999564,
-              "p95Ms": 0.722662500000024,
-              "meanMs": 0.7062612425000087,
+              "medianMs": 0.6947562500000458,
+              "p95Ms": 0.7008874999999535,
+              "meanMs": 0.6944747925000093,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.7697687600000063,
-              "p95Ms": 0.7831254199999966,
-              "meanMs": 0.7761533545000012,
+              "medianMs": 0.7654545800000051,
+              "p95Ms": 0.775283330000002,
+              "meanMs": 0.7673245200000003,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 0.584131250000064,
-              "p95Ms": 0.5995645999999397,
-              "meanMs": 0.587343332499986,
+              "medianMs": 0.5863125000001673,
+              "p95Ms": 0.5969291500001418,
+              "meanMs": 0.5912933300000168,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.6780021000000488,
-              "p95Ms": 0.6987957999999708,
-              "meanMs": 0.6859830199999942,
+              "medianMs": 0.6799208000000363,
+              "p95Ms": 0.6902937500000916,
+              "meanMs": 0.6787478125000235,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.5704395500000828,
+              "p95Ms": 0.5819854499999565,
+              "meanMs": 0.5720061474999785,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.601964169999992,
-              "p95Ms": 0.6118408299999646,
-              "meanMs": 0.6037775004999947,
+              "medianMs": 0.5978204199999891,
+              "p95Ms": 0.6141179100000227,
+              "meanMs": 0.5997627064999997,
               "operationsPerSample": 100
             }
           }
@@ -744,58 +726,58 @@
             "files": 197
           },
           "metrics": {
-            "parse": {
-              "medianMs": 15.701916000001802,
-              "p95Ms": 21.189415999997436,
-              "meanMs": 16.47093119999954,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 5.334124999997584,
-              "p95Ms": 5.830792000000656,
-              "meanMs": 5.425348100000155,
+              "medianMs": 6.445999999999913,
+              "p95Ms": 7.19854199999827,
+              "meanMs": 6.496843950000402,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.9345972333333824,
-              "p95Ms": 0.9526319666666192,
-              "meanMs": 0.9393343799999881,
+              "medianMs": 0.961745833333407,
+              "p95Ms": 1.0120305666666052,
+              "meanMs": 0.9736616683333643,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 1.1479962499999965,
-              "p95Ms": 1.1795170900000085,
-              "meanMs": 1.1542746459999982,
+              "medianMs": 1.1634683400000358,
+              "p95Ms": 1.173695000000007,
+              "meanMs": 1.1619815005000036,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 1.1027978999998596,
-              "p95Ms": 1.123481250000077,
-              "meanMs": 1.1051853174999908,
+              "medianMs": 1.1123916500000632,
+              "p95Ms": 1.1222791500000313,
+              "meanMs": 1.1107053199999881,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 1.150943750000006,
-              "p95Ms": 1.1973737500000061,
-              "meanMs": 1.158673563500001,
+              "medianMs": 1.166540410000016,
+              "p95Ms": 1.183337500000016,
+              "meanMs": 1.1659965230000013,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 1.2029396000001724,
-              "p95Ms": 1.2242104500001005,
-              "meanMs": 1.2039367775000211,
+              "medianMs": 1.2164896000000227,
+              "p95Ms": 1.2380229500000497,
+              "meanMs": 1.2189254150000124,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.9977770999999848,
-              "p95Ms": 1.0218396000000212,
-              "meanMs": 1.0035486499999844,
+              "medianMs": 1.028308350000043,
+              "p95Ms": 1.036731250000048,
+              "meanMs": 1.024390937500002,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.882806249999885,
+              "p95Ms": 0.8941791999999623,
+              "meanMs": 0.8882734375000199,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 1.0139095799999631,
-              "p95Ms": 1.0240954200000123,
-              "meanMs": 1.016259938000001,
+              "medianMs": 1.0197116599999572,
+              "p95Ms": 1.030707079999993,
+              "meanMs": 1.024018165499989,
               "operationsPerSample": 100
             }
           }
@@ -817,52 +799,46 @@
             "files": 1
           },
           "metrics": {
-            "parse": {
-              "medianMs": 0.11437500000010914,
-              "p95Ms": 0.15370800000005147,
-              "meanMs": 0.12281650000001605,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 0.6630410000000211,
-              "p95Ms": 0.7480000000000473,
-              "meanMs": 0.6799667000000056,
+              "medianMs": 0.6208749999999554,
+              "p95Ms": 0.7015420000000177,
+              "meanMs": 0.6292062000000044,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.3369916666666692,
-              "p95Ms": 0.3458791666666684,
-              "meanMs": 0.3373287499999998,
+              "medianMs": 0.3291402666666689,
+              "p95Ms": 0.33753053333333205,
+              "meanMs": 0.32941805166666616,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.3258435222222235,
-              "p95Ms": 0.33569444444444546,
-              "meanMs": 0.3271304644444443,
+              "medianMs": 0.32860277777777913,
+              "p95Ms": 0.3339893444444442,
+              "meanMs": 0.32805270833333344,
               "operationsPerSample": 90
             },
             "pageMove": {
-              "medianMs": 0.3315812499999993,
-              "p95Ms": 0.34191664999998467,
-              "meanMs": 0.33304782000000055,
+              "medianMs": 0.33765000000000783,
+              "p95Ms": 0.34699375000000143,
+              "meanMs": 0.33890677250000173,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.325847222222223,
-              "p95Ms": 0.356233333333335,
-              "meanMs": 0.3298704872222225,
+              "medianMs": 0.33405093333333047,
+              "p95Ms": 0.3410379555555563,
+              "meanMs": 0.3342279855555558,
               "operationsPerSample": 90
             },
             "boundaryJump": {
-              "medianMs": 0.3427916999999979,
-              "p95Ms": 0.3676187499999969,
-              "meanMs": 0.3473975999999993,
+              "medianMs": 0.347025050000002,
+              "p95Ms": 0.35494584999999007,
+              "meanMs": 0.3472601125000005,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.32685694444444885,
-              "p95Ms": 0.3331023111111184,
-              "meanMs": 0.32782229111111066,
+              "medianMs": 0.3273643555555585,
+              "p95Ms": 0.33124213333333297,
+              "meanMs": 0.3278669905555555,
               "operationsPerSample": 90
             }
           }
@@ -876,58 +852,58 @@
             "files": 3
           },
           "metrics": {
-            "parse": {
-              "medianMs": 0.18108399999982794,
-              "p95Ms": 0.2159590000001117,
-              "meanMs": 0.18771675000002688,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 0.835374999999658,
-              "p95Ms": 0.9558329999999842,
-              "meanMs": 0.8537875499999246,
+              "medianMs": 0.8213749999995343,
+              "p95Ms": 0.9639590000006137,
+              "meanMs": 0.8501646000000619,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.22007916666667976,
-              "p95Ms": 0.2245708333333217,
-              "meanMs": 0.21969117999999832,
+              "medianMs": 0.22035139999998138,
+              "p95Ms": 0.2245111333333322,
+              "meanMs": 0.22071409999999864,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.2164691700000003,
-              "p95Ms": 0.22109416999999668,
-              "meanMs": 0.21693841799999972,
+              "medianMs": 0.21637166999999863,
+              "p95Ms": 0.22159332999999606,
+              "meanMs": 0.21674635350000063,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.22843960000000152,
-              "p95Ms": 0.23544999999999164,
-              "meanMs": 0.2288839574999974,
+              "medianMs": 0.22705829999999877,
+              "p95Ms": 0.23392705000001116,
+              "meanMs": 0.22833707999999434,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.21946375000000443,
-              "p95Ms": 0.22423499999999877,
-              "meanMs": 0.21929537350000006,
+              "medianMs": 0.22099999999999453,
+              "p95Ms": 0.22625332999999956,
+              "meanMs": 0.22095422900000128,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 0.21163959999998952,
-              "p95Ms": 0.21560624999997344,
-              "meanMs": 0.21220155999998952,
+              "medianMs": 0.21700000000000727,
+              "p95Ms": 0.22198545000001105,
+              "meanMs": 0.21760166750000054,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.25289790000001633,
-              "p95Ms": 0.25844584999999826,
-              "meanMs": 0.25376948250000175,
+              "medianMs": 0.25731664999998427,
+              "p95Ms": 0.28558335000002444,
+              "meanMs": 0.2619965624999941,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.3268354499999987,
+              "p95Ms": 0.3321875000000091,
+              "meanMs": 0.32693957999999607,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.222564169999996,
-              "p95Ms": 0.22953207999999903,
-              "meanMs": 0.2228656044999989,
+              "medianMs": 0.22338292000000365,
+              "p95Ms": 0.22773666000000048,
+              "meanMs": 0.22342406299999945,
               "operationsPerSample": 100
             }
           }
@@ -941,58 +917,58 @@
             "files": 20
           },
           "metrics": {
-            "parse": {
-              "medianMs": 1.4692919999997684,
-              "p95Ms": 1.8478329999998095,
-              "meanMs": 1.5188937500002795,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 1.277708999999959,
-              "p95Ms": 1.4329170000000886,
-              "meanMs": 1.2760502500002986,
+              "medianMs": 1.2201249999998254,
+              "p95Ms": 1.3354579999995622,
+              "meanMs": 1.2362499999996543,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.622579166666704,
-              "p95Ms": 0.6390041666666851,
-              "meanMs": 0.6243004183333385,
+              "medianMs": 0.6254999999999806,
+              "p95Ms": 0.6376847333332989,
+              "meanMs": 0.6279210466666578,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.6432220800000141,
-              "p95Ms": 0.6538762499999939,
-              "meanMs": 0.6441992284999998,
+              "medianMs": 0.6482104100000106,
+              "p95Ms": 0.6669954200000029,
+              "meanMs": 0.6515783114999995,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.6351749999999811,
-              "p95Ms": 0.6525062499999876,
-              "meanMs": 0.640822909999997,
+              "medianMs": 0.6380416500000138,
+              "p95Ms": 0.6502520999999433,
+              "meanMs": 0.6392603099999997,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.650561660000003,
-              "p95Ms": 0.6574649999999929,
-              "meanMs": 0.6531131039999999,
+              "medianMs": 0.6562416699999994,
+              "p95Ms": 0.6657441599999947,
+              "meanMs": 0.6580627299999979,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 0.5556291500000043,
-              "p95Ms": 0.5775354500000504,
-              "meanMs": 0.5577898925000137,
+              "medianMs": 0.5636812499999906,
+              "p95Ms": 0.5726250000000619,
+              "meanMs": 0.5643383350000023,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.6230541999999332,
-              "p95Ms": 0.6506646000000729,
-              "meanMs": 0.6266147974999923,
+              "medianMs": 0.6233812499999658,
+              "p95Ms": 0.6348166499999934,
+              "meanMs": 0.6264686475000009,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.5685083499999564,
+              "p95Ms": 0.5829875000000356,
+              "meanMs": 0.570539482499994,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.5701395899999988,
-              "p95Ms": 0.590442920000005,
-              "meanMs": 0.5719734809999991,
+              "medianMs": 0.5754412500000035,
+              "p95Ms": 0.5799291699999958,
+              "meanMs": 0.5751177074999987,
               "operationsPerSample": 100
             }
           }
@@ -1006,58 +982,58 @@
             "files": 197
           },
           "metrics": {
-            "parse": {
-              "medianMs": 15.29729099999895,
-              "p95Ms": 21.247207999997045,
-              "meanMs": 16.251983299999118,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 5.147791999999754,
-              "p95Ms": 5.3020830000023125,
-              "meanMs": 5.171612450000248,
+              "medianMs": 5.724207999999635,
+              "p95Ms": 7.376040999999532,
+              "meanMs": 5.866579100000126,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.8153222333333058,
-              "p95Ms": 0.827972199999931,
-              "meanMs": 0.8167380566666422,
+              "medianMs": 0.8222819333333367,
+              "p95Ms": 0.8366555666667409,
+              "meanMs": 0.8235481183333407,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 1.0487787499999832,
-              "p95Ms": 1.0864654200000223,
-              "meanMs": 1.056035999499998,
+              "medianMs": 1.0562020899999698,
+              "p95Ms": 1.0656787599999733,
+              "meanMs": 1.0588671465000006,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.9833083499999702,
-              "p95Ms": 1.006227100000069,
-              "meanMs": 0.9917130224999982,
+              "medianMs": 0.9979999999999564,
+              "p95Ms": 1.0094562500000392,
+              "meanMs": 0.9984778149999967,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 1.0542487500000062,
-              "p95Ms": 1.072626249999994,
-              "meanMs": 1.0565069795000037,
+              "medianMs": 1.0569987499999842,
+              "p95Ms": 1.0671262500000012,
+              "meanMs": 1.0603528129999922,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 1.1390104000000065,
-              "p95Ms": 1.156054150000091,
-              "meanMs": 1.1487297925000077,
+              "medianMs": 1.1418832999999722,
+              "p95Ms": 1.1622604000000138,
+              "meanMs": 1.1443433325000207,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.8808375000000523,
-              "p95Ms": 0.9042728999998871,
-              "meanMs": 0.8819660400000157,
+              "medianMs": 0.8910104000000502,
+              "p95Ms": 0.9394749999999477,
+              "meanMs": 0.8983364600000188,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.8402187499999855,
+              "p95Ms": 0.8618458000000828,
+              "meanMs": 0.8459842675000072,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.8370129100000122,
-              "p95Ms": 0.855433329999978,
-              "meanMs": 0.8402513335000039,
+              "medianMs": 0.8503066700000272,
+              "p95Ms": 0.8652012499999909,
+              "meanMs": 0.8525171255000024,
               "operationsPerSample": 100
             }
           }
@@ -1079,52 +1055,46 @@
             "files": 1
           },
           "metrics": {
-            "parse": {
-              "medianMs": 0.0993750000000091,
-              "p95Ms": 0.12062500000001819,
-              "meanMs": 0.10182285000000206,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 0.6342090000000553,
-              "p95Ms": 0.7017919999999549,
-              "meanMs": 0.6380376999999896,
+              "medianMs": 0.6044580000000224,
+              "p95Ms": 0.6953330000000051,
+              "meanMs": 0.6152501000000029,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.3296972333333353,
-              "p95Ms": 0.3351583333333338,
-              "meanMs": 0.32985388833333373,
+              "medianMs": 0.32899443333333617,
+              "p95Ms": 0.3352097333333328,
+              "meanMs": 0.3296267349999999,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.329908788888886,
-              "p95Ms": 0.3344555555555568,
-              "meanMs": 0.32944407277777776,
+              "medianMs": 0.328643522222223,
+              "p95Ms": 0.3319402777777769,
+              "meanMs": 0.3284296761111111,
               "operationsPerSample": 90
             },
             "pageMove": {
-              "medianMs": 0.33348124999999984,
-              "p95Ms": 0.34144999999998615,
-              "meanMs": 0.3332671850000008,
+              "medianMs": 0.3309271000000081,
+              "p95Ms": 0.3383021000000099,
+              "meanMs": 0.332878542499999,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.3272884222222223,
-              "p95Ms": 0.3321078666666684,
-              "meanMs": 0.32748113444444427,
+              "medianMs": 0.3296856555555526,
+              "p95Ms": 0.3337962888888847,
+              "meanMs": 0.3298551399999996,
               "operationsPerSample": 90
             },
             "boundaryJump": {
-              "medianMs": 0.34274164999999357,
-              "p95Ms": 0.3562562500000013,
-              "meanMs": 0.3442672825000011,
+              "medianMs": 0.3478875000000016,
+              "p95Ms": 0.35531664999998613,
+              "meanMs": 0.3472294824999983,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.3255708333333334,
-              "p95Ms": 0.33126573333333403,
-              "meanMs": 0.32689965444444413,
+              "medianMs": 0.3288041666666686,
+              "p95Ms": 0.33471434444444537,
+              "meanMs": 0.3296477522222225,
               "operationsPerSample": 90
             }
           }
@@ -1138,58 +1108,58 @@
             "files": 3
           },
           "metrics": {
-            "parse": {
-              "medianMs": 0.18245799999931478,
-              "p95Ms": 0.2097090000006574,
-              "meanMs": 0.18836260000002766,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 0.7944170000000668,
-              "p95Ms": 0.9025000000001455,
-              "meanMs": 0.816291750000073,
+              "medianMs": 0.8087910000003831,
+              "p95Ms": 0.9181250000001455,
+              "meanMs": 0.8188165499999741,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.21734723333332415,
-              "p95Ms": 0.22424446666667183,
-              "meanMs": 0.2178820883333295,
+              "medianMs": 0.21748193333332894,
+              "p95Ms": 0.21928193333333185,
+              "meanMs": 0.21684305166666493,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.21511082999999417,
-              "p95Ms": 0.2211066699999992,
-              "meanMs": 0.21502514549999927,
+              "medianMs": 0.21638334000000214,
+              "p95Ms": 0.22212499999999635,
+              "meanMs": 0.21643568799999913,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.22517084999999498,
-              "p95Ms": 0.2343271000000186,
-              "meanMs": 0.22703875250000233,
+              "medianMs": 0.22374580000000605,
+              "p95Ms": 0.23455834999999753,
+              "meanMs": 0.22578156499999977,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.21778833000000306,
-              "p95Ms": 0.22151209000000563,
-              "meanMs": 0.21713910500000116,
+              "medianMs": 0.21821208000000297,
+              "p95Ms": 0.2219416699999965,
+              "meanMs": 0.2178647909999995,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 0.21118124999998145,
-              "p95Ms": 0.224868749999996,
-              "meanMs": 0.21603364499999772,
+              "medianMs": 0.21125624999999673,
+              "p95Ms": 0.21901455000001988,
+              "meanMs": 0.21131051500000467,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.2560187500000211,
-              "p95Ms": 0.2748437499999909,
-              "meanMs": 0.25917895750000064,
+              "medianMs": 0.25008750000001784,
+              "p95Ms": 0.25769789999999376,
+              "meanMs": 0.25098958249999664,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.31703959999999826,
+              "p95Ms": 0.3229417000000012,
+              "meanMs": 0.3173063524999998,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.21914792000001398,
-              "p95Ms": 0.23117915999999242,
-              "meanMs": 0.22042614500000082,
+              "medianMs": 0.21806499999999687,
+              "p95Ms": 0.22034125000000132,
+              "meanMs": 0.2181303759999978,
               "operationsPerSample": 100
             }
           }
@@ -1203,58 +1173,58 @@
             "files": 20
           },
           "metrics": {
-            "parse": {
-              "medianMs": 1.4672089999985474,
-              "p95Ms": 1.7320419999996375,
-              "meanMs": 1.431445900000017,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 1.2296249999999418,
-              "p95Ms": 1.4482499999994616,
-              "meanMs": 1.2664208500001224,
+              "medianMs": 1.1706250000006548,
+              "p95Ms": 1.2468750000007276,
+              "meanMs": 1.1819875499997579,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.5991152999999637,
-              "p95Ms": 0.6196166666666614,
-              "meanMs": 0.6051274983333376,
+              "medianMs": 0.6013597333333262,
+              "p95Ms": 0.620023599999998,
+              "meanMs": 0.6041429166666725,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.6304083299999911,
-              "p95Ms": 0.652677079999994,
-              "meanMs": 0.6334656044999993,
+              "medianMs": 0.6284141699999963,
+              "p95Ms": 0.6338029199999983,
+              "meanMs": 0.6279717304999995,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.6239395499999774,
-              "p95Ms": 0.6334125000000312,
-              "meanMs": 0.6246709350000037,
+              "medianMs": 0.6160229500000242,
+              "p95Ms": 0.6296104000000013,
+              "meanMs": 0.6195698949999905,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.6385120800000004,
-              "p95Ms": 0.6456320799999957,
-              "meanMs": 0.6396916869999995,
+              "medianMs": 0.6376208399999996,
+              "p95Ms": 0.6479466599999978,
+              "meanMs": 0.6394438545000012,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 0.5436729499999273,
-              "p95Ms": 0.5597583499999927,
-              "meanMs": 0.5466216624999924,
+              "medianMs": 0.5438728999999511,
+              "p95Ms": 0.5541833499999484,
+              "meanMs": 0.5447046899999807,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.6185875000000124,
-              "p95Ms": 0.645147899999938,
-              "meanMs": 0.6228784375000032,
+              "medianMs": 0.6075666500000807,
+              "p95Ms": 0.6248646000000008,
+              "meanMs": 0.6091777025000147,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.5458395499999824,
+              "p95Ms": 0.5603937500000029,
+              "meanMs": 0.5465894775000015,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.5616200000000027,
-              "p95Ms": 0.5895008299999972,
-              "meanMs": 0.5646126475000001,
+              "medianMs": 0.5551441700000214,
+              "p95Ms": 0.5583679099999972,
+              "meanMs": 0.5554325619999982,
               "operationsPerSample": 100
             }
           }
@@ -1268,58 +1238,58 @@
             "files": 197
           },
           "metrics": {
-            "parse": {
-              "medianMs": 15.426832999997714,
-              "p95Ms": 21.469333000000915,
-              "meanMs": 16.306743799999822,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 5.182416999999987,
-              "p95Ms": 5.304625000000669,
-              "meanMs": 5.206506300000183,
+              "medianMs": 5.507874999999331,
+              "p95Ms": 6.810582999998587,
+              "meanMs": 5.6890103499998075,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.5583805666666497,
-              "p95Ms": 0.5644194333333872,
-              "meanMs": 0.5611446483333504,
+              "medianMs": 0.5519389000000956,
+              "p95Ms": 0.5662055666666371,
+              "meanMs": 0.55277424166666,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.7887887499999852,
-              "p95Ms": 0.8026033399999869,
-              "meanMs": 0.7912936880000014,
+              "medianMs": 0.7885849999999845,
+              "p95Ms": 0.8039662500000122,
+              "meanMs": 0.7901885625000014,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.7489104000000225,
-              "p95Ms": 0.7708103999999366,
-              "meanMs": 0.7578960474999985,
+              "medianMs": 0.7503249999999753,
+              "p95Ms": 0.7603208500000619,
+              "meanMs": 0.7503712524999991,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.7942041599999721,
-              "p95Ms": 0.8432662500000151,
-              "meanMs": 0.8010784989999922,
+              "medianMs": 0.7909133299999667,
+              "p95Ms": 0.8051200000000245,
+              "meanMs": 0.7944224580000008,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 0.8974228999999468,
-              "p95Ms": 0.9217666999998982,
-              "meanMs": 0.8981810449999921,
+              "medianMs": 0.8969708500000706,
+              "p95Ms": 0.9096125000000029,
+              "meanMs": 0.9016525050000108,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.6159750000000713,
-              "p95Ms": 0.630645800000093,
-              "meanMs": 0.6190256225000301,
+              "medianMs": 0.6229937500000233,
+              "p95Ms": 0.6314667000000554,
+              "meanMs": 0.6225764525000249,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.571600000000035,
+              "p95Ms": 0.5876125000000684,
+              "meanMs": 0.57324333499997,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.5775520800000231,
-              "p95Ms": 0.5910912500000268,
-              "meanMs": 0.5800040420000022,
+              "medianMs": 0.578313339999986,
+              "p95Ms": 0.5960470899999928,
+              "meanMs": 0.5807272305000025,
               "operationsPerSample": 100
             }
           }
@@ -1341,52 +1311,46 @@
             "files": 1
           },
           "metrics": {
-            "parse": {
-              "medianMs": 0.10662500000000819,
-              "p95Ms": 0.14783399999998892,
-              "meanMs": 0.11221254999999246,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 0.6405419999999822,
-              "p95Ms": 0.7383330000000115,
-              "meanMs": 0.6550791500000059,
+              "medianMs": 0.6147500000000719,
+              "p95Ms": 0.6761249999999563,
+              "meanMs": 0.6230977999999879,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.32841529999999847,
-              "p95Ms": 0.35422223333333325,
-              "meanMs": 0.333786871666667,
+              "medianMs": 0.32977083333333135,
+              "p95Ms": 0.36117499999999914,
+              "meanMs": 0.33361930500000014,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.3267986111111112,
-              "p95Ms": 0.3309861111111104,
-              "meanMs": 0.32705687499999975,
+              "medianMs": 0.3246092666666679,
+              "p95Ms": 0.33012638888888735,
+              "meanMs": 0.3245179166666667,
               "operationsPerSample": 90
             },
             "pageMove": {
-              "medianMs": 0.3341791999999941,
-              "p95Ms": 0.3418812499999831,
-              "meanMs": 0.33393792749999535,
+              "medianMs": 0.33229169999999614,
+              "p95Ms": 0.338868750000006,
+              "meanMs": 0.33286614750000004,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.3296666666666675,
-              "p95Ms": 0.33578935555555695,
-              "meanMs": 0.3306257422222231,
+              "medianMs": 0.32927314444444467,
+              "p95Ms": 0.3824384333333304,
+              "meanMs": 0.33432169000000006,
               "operationsPerSample": 90
             },
             "boundaryJump": {
-              "medianMs": 0.346960399999989,
-              "p95Ms": 0.35241249999999125,
-              "meanMs": 0.34651260499999803,
+              "medianMs": 0.3430833500000062,
+              "p95Ms": 0.3504374999999982,
+              "meanMs": 0.3440549024999996,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.3273773111111142,
-              "p95Ms": 0.33664628888889436,
-              "meanMs": 0.3297049761111116,
+              "medianMs": 0.3278134222222181,
+              "p95Ms": 0.3331787111111124,
+              "meanMs": 0.3278871311111101,
               "operationsPerSample": 90
             }
           }
@@ -1400,58 +1364,58 @@
             "files": 3
           },
           "metrics": {
-            "parse": {
-              "medianMs": 0.18083299999943847,
-              "p95Ms": 0.21999999999934516,
-              "meanMs": 0.18385419999990518,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 0.8225839999995515,
-              "p95Ms": 0.9208330000001297,
-              "meanMs": 0.8346187999999983,
+              "medianMs": 0.8134170000002996,
+              "p95Ms": 0.8988329999992857,
+              "meanMs": 0.8240457500000048,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.21662499999999152,
-              "p95Ms": 0.22386666666667832,
-              "meanMs": 0.2171804916666679,
+              "medianMs": 0.2171263999999913,
+              "p95Ms": 0.22697086666667018,
+              "meanMs": 0.2191085450000037,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.21279874999999265,
-              "p95Ms": 0.22291250000000218,
-              "meanMs": 0.2137310615000001,
+              "medianMs": 0.21486916000000747,
+              "p95Ms": 0.21884165999999822,
+              "meanMs": 0.21425677000000043,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.2210166500000014,
-              "p95Ms": 0.2276499999999942,
-              "meanMs": 0.22177364499999844,
+              "medianMs": 0.22028125000001636,
+              "p95Ms": 0.22878955000001042,
+              "meanMs": 0.22134176749999596,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.21749915999999758,
-              "p95Ms": 0.22104166999999506,
-              "meanMs": 0.21689968749999985,
+              "medianMs": 0.21703959000000395,
+              "p95Ms": 0.21962999999999738,
+              "meanMs": 0.2166106869999999,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 0.208462499999996,
-              "p95Ms": 0.23151874999998653,
-              "meanMs": 0.21354219000000288,
+              "medianMs": 0.20771459999996295,
+              "p95Ms": 0.21162914999999885,
+              "meanMs": 0.20777509499999952,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.25217294999997647,
-              "p95Ms": 0.2560978999999861,
-              "meanMs": 0.2519704124999998,
+              "medianMs": 0.25141249999996945,
+              "p95Ms": 0.26079585000002226,
+              "meanMs": 0.252792392500005,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.3178750000000036,
+              "p95Ms": 0.3283562499999789,
+              "meanMs": 0.31846187749999905,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.2190745799999968,
-              "p95Ms": 0.2229658300000119,
-              "meanMs": 0.21907089549999864,
+              "medianMs": 0.2191241699999955,
+              "p95Ms": 0.22962000000000443,
+              "meanMs": 0.22138489499999875,
               "operationsPerSample": 100
             }
           }
@@ -1465,58 +1429,58 @@
             "files": 20
           },
           "metrics": {
-            "parse": {
-              "medianMs": 1.368624999999156,
-              "p95Ms": 1.7382909999996627,
-              "meanMs": 1.4076311999998325,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 1.2171249999992142,
-              "p95Ms": 1.427417000000787,
-              "meanMs": 1.2490208499996698,
+              "medianMs": 1.2347919999992882,
+              "p95Ms": 1.3476249999985157,
+              "meanMs": 1.2597353500000281,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.6076277999999851,
-              "p95Ms": 0.6209486333333188,
-              "meanMs": 0.6094680566666709,
+              "medianMs": 0.6078916666666676,
+              "p95Ms": 0.6182819666667153,
+              "meanMs": 0.6075509699999929,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.6316562500000146,
-              "p95Ms": 0.6479275000000052,
-              "meanMs": 0.6331735404999981,
+              "medianMs": 0.6275412499999947,
+              "p95Ms": 0.6359033400000044,
+              "meanMs": 0.6282258530000017,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.6061958000000232,
-              "p95Ms": 0.6190749999999753,
-              "meanMs": 0.6086281250000093,
+              "medianMs": 0.6082416499999453,
+              "p95Ms": 0.6198312499999702,
+              "meanMs": 0.6093161474999987,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.6302945799999907,
-              "p95Ms": 0.6643295800000124,
-              "meanMs": 0.6362349374999985,
+              "medianMs": 0.6332633399999941,
+              "p95Ms": 0.6481616600000052,
+              "meanMs": 0.636978604000001,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 0.5330145999999332,
-              "p95Ms": 0.5478020999999899,
-              "meanMs": 0.5342531274999965,
+              "medianMs": 0.52987705000005,
+              "p95Ms": 0.5390166500000305,
+              "meanMs": 0.5300323975000129,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.6092458500000248,
-              "p95Ms": 0.6301541499999985,
-              "meanMs": 0.610998017500001,
+              "medianMs": 0.6107916500000101,
+              "p95Ms": 0.622899999999936,
+              "meanMs": 0.6116757275000053,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.5517374999999447,
+              "p95Ms": 0.7748270999999477,
+              "meanMs": 0.6114281250000022,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.5556983299999956,
-              "p95Ms": 0.5637058400000023,
-              "meanMs": 0.5569231244999984,
+              "medianMs": 0.5572220799999923,
+              "p95Ms": 1.0040437499999826,
+              "meanMs": 0.6378734155000011,
               "operationsPerSample": 100
             }
           }
@@ -1530,58 +1494,58 @@
             "files": 197
           },
           "metrics": {
-            "parse": {
-              "medianMs": 15.458208000000013,
-              "p95Ms": 21.29912499999773,
-              "meanMs": 16.38838544999944,
-              "operationsPerSample": 1
-            },
             "initialRender": {
-              "medianMs": 5.23870800000077,
-              "p95Ms": 5.422416000001249,
-              "meanMs": 5.250289549999797,
+              "medianMs": 5.471999999997934,
+              "p95Ms": 5.64429200000086,
+              "meanMs": 5.4815375000003765,
               "operationsPerSample": 1
             },
             "repeatedRender": {
-              "medianMs": 0.5525097333333785,
-              "p95Ms": 0.5663666666666055,
-              "meanMs": 0.553332081666649,
+              "medianMs": 0.5567999999999301,
+              "p95Ms": 0.573768066666768,
+              "meanMs": 0.5567838216666676,
               "operationsPerSample": 30
             },
             "continuousMove": {
-              "medianMs": 0.5724600000000283,
-              "p95Ms": 0.5911408399999709,
-              "meanMs": 0.5740861260000021,
+              "medianMs": 0.5707312499999898,
+              "p95Ms": 0.5757620899999892,
+              "meanMs": 0.5715179585000005,
               "operationsPerSample": 100
             },
             "pageMove": {
-              "medianMs": 0.5590707999999722,
-              "p95Ms": 0.5736374999998588,
-              "meanMs": 0.5597903124999629,
+              "medianMs": 0.5618812500000786,
+              "p95Ms": 0.5884437499998967,
+              "meanMs": 0.56649614750002,
               "operationsPerSample": 20
             },
             "selectionExtend": {
-              "medianMs": 0.5719012499999735,
-              "p95Ms": 0.6015583400000105,
-              "meanMs": 0.5787810835,
+              "medianMs": 0.5736800000000222,
+              "p95Ms": 0.5820120900000256,
+              "meanMs": 0.5758078535000023,
               "operationsPerSample": 100
             },
             "boundaryJump": {
-              "medianMs": 0.7057520500000465,
-              "p95Ms": 0.7194021000001157,
-              "meanMs": 0.7055452050000077,
+              "medianMs": 0.7127583499999673,
+              "p95Ms": 0.7235333499998887,
+              "meanMs": 0.7126290649999646,
               "operationsPerSample": 20
             },
             "fileJump": {
-              "medianMs": 0.6219562500000393,
-              "p95Ms": 0.6290646000001289,
-              "meanMs": 0.6232377100000304,
+              "medianMs": 0.6261083000001235,
+              "p95Ms": 0.6389583500000299,
+              "meanMs": 0.6265232250000099,
+              "operationsPerSample": 20
+            },
+            "focusedFileJump": {
+              "medianMs": 0.578393750000032,
+              "p95Ms": 0.6314791500000865,
+              "meanMs": 0.587553542500018,
               "operationsPerSample": 20
             },
             "focusedMove": {
-              "medianMs": 0.5763166700000147,
-              "p95Ms": 0.5924416700000075,
-              "meanMs": 0.5785428754999973,
+              "medianMs": 0.5795295900000201,
+              "p95Ms": 0.5818391699999848,
+              "meanMs": 0.5793255414999985,
               "operationsPerSample": 100
             }
           }

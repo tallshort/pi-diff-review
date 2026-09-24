@@ -1,5 +1,4 @@
 const metricNames = {
-  parse: "Parse",
   initialRender: "Initial",
   repeatedRender: "Re-render",
   continuousMove: "Move",
@@ -8,6 +7,7 @@ const metricNames = {
   selectionExtend: "Selection",
   boundaryJump: "Boundary",
   fileJump: "File jump",
+  focusedFileJump: "Focused file jump",
 };
 const metricOrder = [
   "initialRender",
@@ -18,7 +18,7 @@ const metricOrder = [
   "selectionExtend",
   "boundaryJump",
   "fileJump",
-  "parse",
+  "focusedFileJump",
 ];
 const operationDescriptions = {
   initialRender: "Construct the review component and render its first frame.",
@@ -29,7 +29,8 @@ const operationDescriptions = {
   selectionExtend: "Extend and shrink a range with J and K.",
   boundaryJump: "Alternate jumps to the end (G) and start (g).",
   fileJump: "Alternate next (]) and previous ([) file jumps.",
-  parse: "Parse raw Git diff text into review lines.",
+  focusedFileJump:
+    "Focus one file, then alternate next (]) and previous ([) file jumps.",
 };
 const scenarioDescriptions = {
   small: "Small commit at the 20th percentile by changed lines",
