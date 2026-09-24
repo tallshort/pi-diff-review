@@ -27,6 +27,9 @@
     "LICENSE"
   ],
   "scripts": {
+    "benchmark:select": "node --import tsx benchmark/select-scenarios.ts",
+    "benchmark:compare": "bash benchmark/compare.sh",
+    "benchmark:privacy": "node --import tsx benchmark/verify-privacy.ts benchmark/results/latest.json",
     "check": "npm run typecheck && npm test",
     "format": "prettier --write .",
     "precommit": "npm run check && npx prettier --check .",

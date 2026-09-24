@@ -1,0 +1,317 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-09-24T03:39:27.967Z",
+  "privacy": {
+    "containsRepositoryPaths": false,
+    "containsCommitRefs": false,
+    "containsDiffContent": false
+  },
+  "environment": {
+    "node": "v24.20.0",
+    "platform": "linux",
+    "arch": "arm64",
+    "width": 120,
+    "terminalRows": 40,
+    "samples": 20,
+    "warmups": 5
+  },
+  "interpretation": "Positive improvementPercent and speedup above 1.0 favor the current implementation.",
+  "aggregateMedianSpeedup": {
+    "parse": 1.0409,
+    "initialRender": 11.8356,
+    "repeatedRender": 1.1753,
+    "continuousMove": 1.1038,
+    "pageMove": 1.1707,
+    "focusedMove": 1.9189,
+    "fileJump": 1.2527
+  },
+  "scenarios": [
+    {
+      "id": "small",
+      "size": {
+        "diffBytes": 2896,
+        "reviewLines": 45,
+        "changedLines": 20,
+        "files": 1
+      },
+      "metrics": {
+        "parse": {
+          "baselineMedianMs": 0.1069,
+          "currentMedianMs": 0.1003,
+          "baselineP95Ms": 0.1436,
+          "currentP95Ms": 0.1421,
+          "improvementPercent": 6.1202,
+          "speedup": 1.0652,
+          "operationsPerSample": 1
+        },
+        "initialRender": {
+          "baselineMedianMs": 0.9248,
+          "currentMedianMs": 0.7912,
+          "baselineP95Ms": 1.002,
+          "currentP95Ms": 0.8579,
+          "improvementPercent": 14.4531,
+          "speedup": 1.1689,
+          "operationsPerSample": 1
+        },
+        "repeatedRender": {
+          "baselineMedianMs": 0.4719,
+          "currentMedianMs": 0.4754,
+          "baselineP95Ms": 0.4822,
+          "currentP95Ms": 0.5023,
+          "improvementPercent": -0.7544,
+          "speedup": 0.9925,
+          "operationsPerSample": 30
+        },
+        "continuousMove": {
+          "baselineMedianMs": 0.4821,
+          "currentMedianMs": 0.4854,
+          "baselineP95Ms": 0.4936,
+          "currentP95Ms": 0.4947,
+          "improvementPercent": -0.6795,
+          "speedup": 0.9933,
+          "operationsPerSample": 90
+        },
+        "pageMove": {
+          "baselineMedianMs": 0.4727,
+          "currentMedianMs": 0.4766,
+          "baselineP95Ms": 0.4872,
+          "currentP95Ms": 0.487,
+          "improvementPercent": -0.8278,
+          "speedup": 0.9918,
+          "operationsPerSample": 20
+        },
+        "focusedMove": {
+          "baselineMedianMs": 0.7557,
+          "currentMedianMs": 0.4885,
+          "baselineP95Ms": 0.7653,
+          "currentP95Ms": 0.4972,
+          "improvementPercent": 35.3628,
+          "speedup": 1.5471,
+          "operationsPerSample": 90
+        }
+      }
+    },
+    {
+      "id": "medium",
+      "size": {
+        "diffBytes": 8496,
+        "reviewLines": 203,
+        "changedLines": 133,
+        "files": 3
+      },
+      "metrics": {
+        "parse": {
+          "baselineMedianMs": 0.1803,
+          "currentMedianMs": 0.1765,
+          "baselineP95Ms": 0.2074,
+          "currentP95Ms": 0.194,
+          "improvementPercent": 2.08,
+          "speedup": 1.0212,
+          "operationsPerSample": 1
+        },
+        "initialRender": {
+          "baselineMedianMs": 2.961,
+          "currentMedianMs": 0.9261,
+          "baselineP95Ms": 3.6123,
+          "currentP95Ms": 1.028,
+          "improvementPercent": 68.7235,
+          "speedup": 3.1973,
+          "operationsPerSample": 1
+        },
+        "repeatedRender": {
+          "baselineMedianMs": 0.2786,
+          "currentMedianMs": 0.2811,
+          "baselineP95Ms": 0.3007,
+          "currentP95Ms": 0.2876,
+          "improvementPercent": -0.8688,
+          "speedup": 0.9914,
+          "operationsPerSample": 30
+        },
+        "continuousMove": {
+          "baselineMedianMs": 0.2753,
+          "currentMedianMs": 0.2759,
+          "baselineP95Ms": 0.2842,
+          "currentP95Ms": 0.2831,
+          "improvementPercent": -0.2287,
+          "speedup": 0.9977,
+          "operationsPerSample": 100
+        },
+        "pageMove": {
+          "baselineMedianMs": 0.2842,
+          "currentMedianMs": 0.284,
+          "baselineP95Ms": 0.2945,
+          "currentP95Ms": 0.2918,
+          "improvementPercent": 0.0821,
+          "speedup": 1.0008,
+          "operationsPerSample": 20
+        },
+        "fileJump": {
+          "baselineMedianMs": 0.2861,
+          "currentMedianMs": 0.3023,
+          "baselineP95Ms": 0.297,
+          "currentP95Ms": 0.3083,
+          "improvementPercent": -5.6548,
+          "speedup": 0.9465,
+          "operationsPerSample": 20
+        },
+        "focusedMove": {
+          "baselineMedianMs": 0.9519,
+          "currentMedianMs": 0.2778,
+          "baselineP95Ms": 0.9681,
+          "currentP95Ms": 0.2815,
+          "improvementPercent": 70.8135,
+          "speedup": 3.4262,
+          "operationsPerSample": 100
+        }
+      }
+    },
+    {
+      "id": "large",
+      "size": {
+        "diffBytes": 96983,
+        "reviewLines": 2368,
+        "changedLines": 1462,
+        "files": 20
+      },
+      "metrics": {
+        "parse": {
+          "baselineMedianMs": 1.4477,
+          "currentMedianMs": 1.3344,
+          "baselineP95Ms": 1.751,
+          "currentP95Ms": 1.6917,
+          "improvementPercent": 7.8258,
+          "speedup": 1.0849,
+          "operationsPerSample": 1
+        },
+        "initialRender": {
+          "baselineMedianMs": 29.0449,
+          "currentMedianMs": 1.2906,
+          "baselineP95Ms": 32.4933,
+          "currentP95Ms": 1.459,
+          "improvementPercent": 95.5564,
+          "speedup": 22.5045,
+          "operationsPerSample": 1
+        },
+        "repeatedRender": {
+          "baselineMedianMs": 0.7328,
+          "currentMedianMs": 0.6508,
+          "baselineP95Ms": 0.7456,
+          "currentP95Ms": 0.662,
+          "improvementPercent": 11.1956,
+          "speedup": 1.1261,
+          "operationsPerSample": 30
+        },
+        "continuousMove": {
+          "baselineMedianMs": 0.7339,
+          "currentMedianMs": 0.7378,
+          "baselineP95Ms": 0.7414,
+          "currentP95Ms": 0.7437,
+          "improvementPercent": -0.5298,
+          "speedup": 0.9947,
+          "operationsPerSample": 100
+        },
+        "pageMove": {
+          "baselineMedianMs": 0.7678,
+          "currentMedianMs": 0.6733,
+          "baselineP95Ms": 0.7861,
+          "currentP95Ms": 0.6786,
+          "improvementPercent": 12.3112,
+          "speedup": 1.1404,
+          "operationsPerSample": 20
+        },
+        "fileJump": {
+          "baselineMedianMs": 0.7838,
+          "currentMedianMs": 0.6607,
+          "baselineP95Ms": 0.7991,
+          "currentP95Ms": 0.6675,
+          "improvementPercent": 15.7,
+          "speedup": 1.1862,
+          "operationsPerSample": 20
+        },
+        "focusedMove": {
+          "baselineMedianMs": 0.7658,
+          "currentMedianMs": 0.5817,
+          "baselineP95Ms": 0.7747,
+          "currentP95Ms": 0.5878,
+          "improvementPercent": 24.0379,
+          "speedup": 1.3164,
+          "operationsPerSample": 100
+        }
+      }
+    },
+    {
+      "id": "month",
+      "size": {
+        "diffBytes": 1824967,
+        "reviewLines": 42455,
+        "changedLines": 37841,
+        "files": 197
+      },
+      "metrics": {
+        "parse": {
+          "baselineMedianMs": 15.2892,
+          "currentMedianMs": 15.3685,
+          "baselineP95Ms": 21.0074,
+          "currentP95Ms": 21.0125,
+          "improvementPercent": -0.5186,
+          "speedup": 0.9948,
+          "operationsPerSample": 1
+        },
+        "initialRender": {
+          "baselineMedianMs": 1232.4423,
+          "currentMedianMs": 5.2826,
+          "baselineP95Ms": 1244.8636,
+          "currentP95Ms": 5.4295,
+          "improvementPercent": 99.5714,
+          "speedup": 233.303,
+          "operationsPerSample": 1
+        },
+        "repeatedRender": {
+          "baselineMedianMs": 1.1574,
+          "currentMedianMs": 0.6722,
+          "baselineP95Ms": 1.172,
+          "currentP95Ms": 0.6823,
+          "improvementPercent": 41.9218,
+          "speedup": 1.7218,
+          "operationsPerSample": 30
+        },
+        "continuousMove": {
+          "baselineMedianMs": 1.3156,
+          "currentMedianMs": 0.8736,
+          "baselineP95Ms": 1.3431,
+          "currentP95Ms": 0.8777,
+          "improvementPercent": 33.597,
+          "speedup": 1.506,
+          "operationsPerSample": 100
+        },
+        "pageMove": {
+          "baselineMedianMs": 1.3663,
+          "currentMedianMs": 0.8235,
+          "baselineP95Ms": 1.4134,
+          "currentP95Ms": 0.8364,
+          "improvementPercent": 39.7272,
+          "speedup": 1.6591,
+          "operationsPerSample": 20
+        },
+        "fileJump": {
+          "baselineMedianMs": 1.2879,
+          "currentMedianMs": 0.7356,
+          "baselineP95Ms": 1.3096,
+          "currentP95Ms": 0.7426,
+          "improvementPercent": 42.8858,
+          "speedup": 1.7509,
+          "operationsPerSample": 20
+        },
+        "focusedMove": {
+          "baselineMedianMs": 1.4387,
+          "currentMedianMs": 0.7405,
+          "baselineP95Ms": 1.4499,
+          "currentP95Ms": 0.749,
+          "improvementPercent": 48.5319,
+          "speedup": 1.943,
+          "operationsPerSample": 100
+        }
+      }
+    }
+  ]
+}
