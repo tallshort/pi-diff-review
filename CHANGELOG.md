@@ -4,4 +4,20 @@
 
 ### Performance
 
-- Cache the reviewed-overlay line count so rendering the review header no longer scans the entire diff on every frame. The cache is refreshed when a hunk is marked or unmarked as reviewed.
+The completed optimizations below are ordered by expected impact on large diffs; impact has not yet been benchmarked.
+
+#### High expected impact
+
+- Render only the visible viewport during the initial unified view instead of eagerly building annotated rows for the entire diff. Precomputed section display offsets keep scrolling and row lookup efficient.
+- Cache the reviewed-overlay line count so rendering the review header no longer scans the entire diff on every frame. Marking or unmarking a hunk updates the count incrementally.
+- Constrain focused-file movement directly with the file section boundaries instead of rebuilding and searching a visible-line index array on each navigation input. Cache annotated rows per focused file so unchanged rows can be reused.
+
+#### Medium expected impact
+
+- Cache the workspace comment summary and recompute it only when comments change, rather than during every render.
+- Preserve syntax-highlight results across file visibility changes when no search is active, avoiding unnecessary re-highlighting during file navigation.
+- Skip per-line explanation-scope lookup while no explanation or ask UI is active.
+
+#### Lower expected impact
+
+- Reuse the precomputed `sectionIndexByLine` index for current-file lookup, file jumps, and sidebar positioning instead of repeatedly scanning file sections.
