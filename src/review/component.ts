@@ -169,13 +169,7 @@ export class ReviewComponent {
       this.isLineVisible(lineIndex),
     );
 
-    const restoredAsk = cachedAsk
-      ? this.restorePersistedAsk(cachedAsk)
-      : undefined;
-    if (restoredAsk) {
-      this.askScope = restoredAsk.scope;
-      this.askAnchorIndex = restoredAsk.anchorIndex;
-    }
+    const restoredAsk = this.restoreCachedAsk(cachedAsk);
 
     this.explanationController = new ExplanationController(
       tui,
@@ -183,82 +177,109 @@ export class ReviewComponent {
       cachedExplanations,
       onExplanationsChanged,
       restoredAsk ? cachedAsk?.text : undefined,
-      (state) => {
-        if (!state) {
-          this.onAskChanged?.(undefined);
-          return;
-        }
-        if (state.status !== "ready") return;
-        if (!this.askScope || this.askAnchorIndex == null) return;
-        const anchorLine = this.lines[this.askAnchorIndex];
-        if (!anchorLine) return;
-        this.onAskChanged?.({
-          scopeKey: this.askScope.key,
-          anchorLineId: anchorLine.id,
-          text: state.text,
-        });
-      },
+      (state) => this.persistAskState(state),
     );
 
-    this.editor = new Editor(tui as never, {
-      borderColor: (s) => theme.fg("accent", s),
+    this.editor = this.createEditor();
+    this.editor.onSubmit = (value) => this.submitEditorValue(value);
+  }
+
+  private restoreCachedAsk(cachedAsk?: PersistedAsk): boolean {
+    if (!cachedAsk) return false;
+    const restoredAsk = this.restorePersistedAsk(cachedAsk);
+    if (!restoredAsk) return false;
+    this.askScope = restoredAsk.scope;
+    this.askAnchorIndex = restoredAsk.anchorIndex;
+    return true;
+  }
+
+  private persistAskState(state?: ExplanationState): void {
+    if (!state) {
+      this.onAskChanged?.(undefined);
+      return;
+    }
+    if (state.status !== "ready" || !this.askScope) return;
+    if (this.askAnchorIndex == null) return;
+    const anchorLine = this.lines[this.askAnchorIndex];
+    if (!anchorLine) return;
+    this.onAskChanged?.({
+      scopeKey: this.askScope.key,
+      anchorLineId: anchorLine.id,
+      text: state.text,
+    });
+  }
+
+  private createEditor(): Editor {
+    return new Editor(this.tui as never, {
+      borderColor: (text) => this.theme.fg("accent", text),
       selectList: {
-        selectedPrefix: (t) => theme.fg("accent", t),
-        selectedText: (t) => theme.fg("accent", t),
-        description: (t) => theme.fg("muted", t),
-        scrollInfo: (t) => theme.fg("dim", t),
-        noMatch: (t) => theme.fg("warning", t),
+        selectedPrefix: (text) => this.theme.fg("accent", text),
+        selectedText: (text) => this.theme.fg("accent", text),
+        description: (text) => this.theme.fg("muted", text),
+        scrollInfo: (text) => this.theme.fg("dim", text),
+        noMatch: (text) => this.theme.fg("warning", text),
       },
     });
+  }
 
-    this.editor.onSubmit = (value) => {
-      if (this.askInputMode) {
-        this.askInputMode = false;
-        this.editor.setText("");
-        const question = value.trim();
-        if (question && this.askScope) {
-          this.explanationController.ask(this.askScope, question);
-        } else {
-          this.askScope = undefined;
-          this.askAnchorIndex = undefined;
-        }
-        this.invalidateAnnotatedRows();
-        this.tui.requestRender(true);
-        return;
-      }
-      const trimmed = value.trim();
-      if (this.editingCommentKey === GLOBAL_COMMENT_KEY) {
-        if (!trimmed) {
-          if (this.comments.delete(GLOBAL_COMMENT_KEY))
-            this.markCommentsChanged();
-        } else {
-          this.comments.set(GLOBAL_COMMENT_KEY, buildGlobalComment(trimmed));
-          this.markCommentsChanged();
-        }
-        this.exitEditMode();
-        return;
-      }
+  private submitEditorValue(value: string): void {
+    if (this.askInputMode) {
+      this.submitAsk(value);
+      return;
+    }
+    this.submitComment(value);
+  }
 
-      const selection = this.getActiveCommentSelection();
-      if (!selection) {
-        this.exitEditMode();
-        return;
-      }
+  private submitAsk(value: string): void {
+    this.askInputMode = false;
+    this.editor.setText("");
+    const question = value.trim();
+    if (question && this.askScope) {
+      this.explanationController.ask(this.askScope, question);
+    } else {
+      this.askScope = undefined;
+      this.askAnchorIndex = undefined;
+    }
+    this.invalidateAnnotatedRows();
+    this.tui.requestRender(true);
+  }
 
-      const key = this.getSelectionKey(selection.start, selection.end);
-      if (!trimmed) {
-        if (this.comments.delete(key)) this.markCommentsChanged();
-      } else {
-        this.comments.set(
-          key,
-          buildCommentFromSelection(this.lines, selection, trimmed),
-        );
-        this.markCommentsChanged();
-      }
+  private submitComment(value: string): void {
+    const trimmed = value.trim();
+    if (this.editingCommentKey === GLOBAL_COMMENT_KEY) {
+      this.submitGlobalComment(trimmed);
+      return;
+    }
 
-      this.navigation.clearSelection();
+    const selection = this.getActiveCommentSelection();
+    if (!selection) {
       this.exitEditMode();
-    };
+      return;
+    }
+
+    const key = this.getSelectionKey(selection.start, selection.end);
+    if (!trimmed) {
+      if (this.comments.delete(key)) this.markCommentsChanged();
+    } else {
+      this.comments.set(
+        key,
+        buildCommentFromSelection(this.lines, selection, trimmed),
+      );
+      this.markCommentsChanged();
+    }
+
+    this.navigation.clearSelection();
+    this.exitEditMode();
+  }
+
+  private submitGlobalComment(trimmed: string): void {
+    if (!trimmed) {
+      if (this.comments.delete(GLOBAL_COMMENT_KEY)) this.markCommentsChanged();
+    } else {
+      this.comments.set(GLOBAL_COMMENT_KEY, buildGlobalComment(trimmed));
+      this.markCommentsChanged();
+    }
+    this.exitEditMode();
   }
 
   private get selected(): number {
@@ -286,184 +307,198 @@ export class ReviewComponent {
   }
 
   handleInput(data: string): void {
-    if (this.helpVisible) {
-      if (data === "h" || matchesKey(data, "escape")) {
-        this.toggleHelp();
-      }
-      return;
-    }
-
-    if (this.editMode) {
-      if (matchesKey(data, "escape") || matchesKey(data, "ctrl+c")) {
-        this.exitEditMode();
-        return;
-      }
-      this.editor.handleInput(data);
-      this.invalidateAnnotatedRows();
-      this.tui.requestRender();
-      return;
-    }
-
-    if (this.askInputMode) {
-      if (matchesKey(data, "escape") || matchesKey(data, "ctrl+c")) {
-        this.exitAskInputMode();
-        return;
-      }
-      this.editor.handleInput(data);
-      this.invalidateAnnotatedRows();
-      this.tui.requestRender();
-      return;
-    }
-
+    if (this.handleActiveInputMode(data)) return;
     if (this.search.mode) {
       this.handleSearchInput(data);
       return;
     }
+    if (this.handleExitInput(data)) return;
+    if (this.handleViewCommand(data)) return;
+    if (this.handleMovementCommand(data)) return;
+    if (this.handleSearchNavigationCommand(data)) return;
+    if (this.handleCommentCommand(data)) return;
+    this.handleSubmitInput(data);
+  }
 
+  private handleActiveInputMode(data: string): boolean {
+    if (this.helpVisible) {
+      if (data === "h" || matchesKey(data, "escape")) this.toggleHelp();
+      return true;
+    }
+    if (this.editMode) {
+      this.forwardEditorInput(data, () => this.exitEditMode());
+      return true;
+    }
+    if (this.askInputMode) {
+      this.forwardEditorInput(data, () => this.exitAskInputMode());
+      return true;
+    }
+    return false;
+  }
+
+  private forwardEditorInput(data: string, cancel: () => void): void {
+    if (matchesKey(data, "escape") || matchesKey(data, "ctrl+c")) {
+      cancel();
+      return;
+    }
+    this.editor.handleInput(data);
+    this.invalidateAnnotatedRows();
+    this.tui.requestRender();
+  }
+
+  private handleExitInput(data: string): boolean {
     if (matchesKey(data, "escape")) {
-      if (this.askScope) {
-        this.clearAsk();
-      } else if (this.search.query) {
-        this.clearSearch();
-      } else if (this.hasSelection()) {
-        this.clearSelection();
-      } else if (this.focusedFilePath) {
-        this.focusedFilePath = undefined;
-        this.invalidateHighlightsForVisibilityChange();
-        this.invalidateAnnotatedRows();
-        this.tui.requestRender(true);
-      } else {
-        this.done({ action: "cancel" });
-      }
-      return;
+      this.handleEscape();
+      return true;
     }
-    if (data === "q") {
-      if (this.hasSelection()) {
-        this.clearSelection();
-      } else {
-        this.done({ action: "cancel" });
-      }
-      return;
+    if (data !== "q") return false;
+    if (this.hasSelection()) this.clearSelection();
+    else this.done({ action: "cancel" });
+    return true;
+  }
+
+  private handleEscape(): void {
+    if (this.askScope) {
+      this.clearAsk();
+    } else if (this.search.query) {
+      this.clearSearch();
+    } else if (this.hasSelection()) {
+      this.clearSelection();
+    } else if (this.focusedFilePath) {
+      this.focusedFilePath = undefined;
+      this.invalidateHighlightsForVisibilityChange();
+      this.invalidateAnnotatedRows();
+      this.tui.requestRender(true);
+    } else {
+      this.done({ action: "cancel" });
     }
-    if (data === "h") {
-      this.toggleHelp();
-      return;
+  }
+
+  private handleViewCommand(data: string): boolean {
+    switch (data) {
+      case "h":
+        this.toggleHelp();
+        return true;
+      case "t":
+        this.toggleFileSidebar();
+        return true;
+      case "v":
+        this.toggleDiffRenderMode();
+        return true;
+      case "w":
+        this.toggleLineWrap();
+        return true;
+      case "?":
+        this.toggleExplanationPane();
+        return true;
+      case "a":
+        this.startAskMode();
+        return true;
+      case "/":
+        this.startSearchMode();
+        return true;
+      case "f":
+        this.toggleCurrentFileFocus();
+        return true;
+      case "s":
+        this.toggleInlineAnnotations();
+        return true;
+      case "M":
+        this.markCurrentDiffReviewed();
+        return true;
+      default:
+        return false;
     }
-    if (data === "t") {
-      this.toggleFileSidebar();
-      return;
-    }
-    if (data === "v") {
-      this.toggleDiffRenderMode();
-      return;
-    }
-    if (data === "w") {
-      this.toggleLineWrap();
-      return;
-    }
-    if (data === "?") {
-      this.toggleExplanationPane();
-      return;
-    }
-    if (data === "a") {
-      this.startAskMode();
-      return;
-    }
-    if (data === "/") {
-      this.startSearchMode();
-      return;
-    }
+  }
+
+  private handleMovementCommand(data: string): boolean {
     if (matchesKey(data, "pageDown") || matchesKey(data, "ctrl+d")) {
       this.move(this.getPageMoveAmount());
-      return;
+      return true;
     }
     if (matchesKey(data, "pageUp") || matchesKey(data, "ctrl+u")) {
       this.move(-this.getPageMoveAmount());
-      return;
+      return true;
     }
-    if (data === "j" || matchesKey(data, "down")) {
+    if (matchesKey(data, "down")) {
       this.move(1);
-      return;
+      return true;
     }
-    if (data === "k" || matchesKey(data, "up")) {
+    if (matchesKey(data, "up")) {
       this.move(-1);
-      return;
+      return true;
     }
-    if (data === "g") {
-      this.jumpToBoundary("start");
-      return;
+
+    switch (data) {
+      case "j":
+        this.move(1);
+        return true;
+      case "k":
+        this.move(-1);
+        return true;
+      case "g":
+        this.jumpToBoundary("start");
+        return true;
+      case "G":
+        this.jumpToBoundary("end");
+        return true;
+      case "[":
+        this.jumpFile(-1);
+        return true;
+      case "]":
+        this.jumpFile(1);
+        return true;
+      case "J":
+        this.extendSelection(1);
+        return true;
+      case "K":
+        this.extendSelection(-1);
+        return true;
+      default:
+        return false;
     }
-    if (data === "G") {
-      this.jumpToBoundary("end");
-      return;
-    }
-    if (data === "[") {
-      this.jumpFile(-1);
-      return;
-    }
-    if (data === "]") {
-      this.jumpFile(1);
-      return;
-    }
-    if (data === "f") {
-      this.toggleCurrentFileFocus();
-      return;
-    }
-    if (data === "s") {
-      this.toggleInlineAnnotations();
-      return;
-    }
-    if (data === "J") {
-      this.extendSelection(1);
-      return;
-    }
-    if (data === "K") {
-      this.extendSelection(-1);
-      return;
-    }
-    if (data === "M") {
-      this.markCurrentDiffReviewed();
-      return;
-    }
+  }
+
+  private handleSearchNavigationCommand(data: string): boolean {
     if (data === "n") {
-      if (this.search.query) {
-        this.jumpSearch(1);
-      } else {
-        this.jumpHunk(1);
-      }
-      return;
+      if (this.search.query) this.jumpSearch(1);
+      else this.jumpHunk(1);
+      return true;
     }
     if (data === "N" && this.search.query) {
       this.jumpSearch(-1);
-      return;
+      return true;
     }
-    if (data === "p") {
-      this.jumpHunk(-1);
-      return;
+    if (data !== "p") return false;
+    this.jumpHunk(-1);
+    return true;
+  }
+
+  private handleCommentCommand(data: string): boolean {
+    switch (data) {
+      case "x":
+        this.deleteComment();
+        return true;
+      case "X":
+        this.deleteAllComments();
+        return true;
+      case "c":
+        this.startEditMode();
+        return true;
+      case "C":
+        this.startGlobalEditMode();
+        return true;
+      default:
+        return false;
     }
-    if (data === "x") {
-      this.deleteComment();
-      return;
-    }
-    if (data === "X") {
-      this.deleteAllComments();
-      return;
-    }
-    if (data === "c") {
-      this.startEditMode();
-      return;
-    }
-    if (data === "C") {
-      this.startGlobalEditMode();
-      return;
-    }
-    if (matchesKey(data, "enter")) {
-      const comments = [...this.comments.values()].sort((a, b) =>
-        a.id.localeCompare(b.id),
-      );
-      if (comments.length === 0) return;
-      this.done({ action: "submit", comments });
-    }
+  }
+
+  private handleSubmitInput(data: string): void {
+    if (!matchesKey(data, "enter")) return;
+    const comments = [...this.comments.values()].sort((a, b) =>
+      a.id.localeCompare(b.id),
+    );
+    if (comments.length > 0) this.done({ action: "submit", comments });
   }
 
   render(width: number): string[] {

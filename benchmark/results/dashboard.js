@@ -215,6 +215,18 @@ function renderOperationFilters() {
 }
 
 function renderChart(scenario) {
+  const { chart, width, height } = initializeChart(scenario);
+  const metrics = getSelectedChartMetrics(scenario);
+  const layout = buildChartLayout(metrics, width, height);
+
+  renderMillisecondsAxis(chart, layout);
+  renderSpeedupAxis(chart, layout);
+  renderAxisTitles(chart, layout);
+  const speedupPoints = renderMetricGroups(chart, metrics, layout, height);
+  renderSpeedupOverlay(chart, speedupPoints, layout);
+}
+
+function initializeChart(scenario) {
   const chart = $("#chart");
   chart.replaceChildren(
     svgElement(
@@ -238,25 +250,34 @@ function renderChart(scenario) {
   );
   chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
   chart.style.height = `${height}px`;
+  return { chart, width, height };
+}
 
-  const metrics = metricOrder
+function getSelectedChartMetrics(scenario) {
+  return metricOrder
     .filter((name) => selectedMetrics.has(name))
     .map((name) => ({ name, value: scenario.metrics[name] }))
     .filter((entry) => entry.value);
+}
+
+function niceMaximum(value) {
+  const magnitude = 10 ** Math.floor(Math.log10(value));
+  const normalized = value / magnitude;
+  const factor =
+    normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+  return factor * magnitude;
+}
+
+function buildChartLayout(metrics, width, height) {
   const values = metrics.flatMap(({ value }) => [
     value.baselineMedianMs,
     value.currentMedianMs,
   ]);
-  const speedups = metrics.map(({ value }) => value.speedup);
-  const niceMaximum = (value) => {
-    const magnitude = 10 ** Math.floor(Math.log10(value));
-    const normalized = value / magnitude;
-    const factor =
-      normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
-    return factor * magnitude;
-  };
   const maxMilliseconds = niceMaximum(Math.max(...values));
-  const observedMaxSpeedup = Math.max(1, ...speedups);
+  const observedMaxSpeedup = Math.max(
+    1,
+    ...metrics.map(({ value }) => value.speedup),
+  );
   const maxSpeedup =
     observedMaxSpeedup <= 1.25 ? 1.25 : niceMaximum(observedMaxSpeedup);
   const left = 72;
@@ -266,18 +287,31 @@ function renderChart(scenario) {
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
   const baselineY = top + plotHeight;
-  const yMilliseconds = (value) =>
-    baselineY - (value / maxMilliseconds) * plotHeight;
-  const ySpeedup = (value) => baselineY - (value / maxSpeedup) * plotHeight;
+  return {
+    width,
+    left,
+    right,
+    top,
+    plotWidth,
+    plotHeight,
+    baselineY,
+    maxMilliseconds,
+    maxSpeedup,
+    yMilliseconds: (value) =>
+      baselineY - (value / maxMilliseconds) * plotHeight,
+    ySpeedup: (value) => baselineY - (value / maxSpeedup) * plotHeight,
+  };
+}
 
+function renderMillisecondsAxis(chart, layout) {
   for (let index = 0; index <= 5; index++) {
-    const value = (maxMilliseconds / 5) * index;
-    const tickY = yMilliseconds(value);
+    const value = (layout.maxMilliseconds / 5) * index;
+    const tickY = layout.yMilliseconds(value);
     chart.append(
       svgElement("line", {
         class: "grid",
-        x1: left,
-        x2: width - right,
+        x1: layout.left,
+        x2: layout.width - layout.right,
         y1: tickY,
         y2: tickY,
       }),
@@ -285,7 +319,7 @@ function renderChart(scenario) {
         "text",
         {
           class: "axis-label",
-          x: left - 10,
+          x: layout.left - 10,
           y: tickY + 4,
           "text-anchor": "end",
         },
@@ -293,78 +327,50 @@ function renderChart(scenario) {
       ),
     );
   }
+}
+
+function renderSpeedupAxis(chart, layout) {
   for (let index = 0; index <= 4; index++) {
-    const value = (maxSpeedup / 4) * index;
+    const value = (layout.maxSpeedup / 4) * index;
     chart.append(
       svgElement(
         "text",
         {
           class: "speedup-axis",
-          x: width - right + 10,
-          y: ySpeedup(value) + 4,
+          x: layout.width - layout.right + 10,
+          y: layout.ySpeedup(value) + 4,
         },
         `${Number(value.toFixed(1))}×`,
       ),
     );
   }
+}
+
+function renderAxisTitles(chart, layout) {
   chart.append(
     svgElement(
       "text",
-      { class: "axis-label", x: 14, y: top - 18 },
+      { class: "axis-label", x: 14, y: layout.top - 18 },
       "ms / operation",
     ),
     svgElement(
       "text",
-      { class: "speedup-axis", x: width - right + 10, y: top - 18 },
+      {
+        class: "speedup-axis",
+        x: layout.width - layout.right + 10,
+        y: layout.top - 18,
+      },
       "speedup",
     ),
   );
+}
 
-  const groupWidth = plotWidth / metrics.length;
+function renderMetricGroups(chart, metrics, layout, height) {
+  const groupWidth = layout.plotWidth / metrics.length;
   const barWidth = Math.min(34, groupWidth * 0.27);
-  const speedupPoints = [];
-  metrics.forEach(({ name, value }, index) => {
-    const center = left + groupWidth * (index + 0.5);
-    const bars = [
-      { kind: "main", value: value.baselineMedianMs, x: center - barWidth - 2 },
-      { kind: "branch", value: value.currentMedianMs, x: center + 2 },
-    ];
-    for (const bar of bars) {
-      const topY = yMilliseconds(bar.value);
-      const rectangle = svgElement("rect", {
-        class: `${bar.kind}-bar`,
-        x: bar.x,
-        y: topY,
-        width: barWidth,
-        height: Math.max(1, baselineY - topY),
-        rx: 2,
-      });
-      rectangle.append(
-        svgElement(
-          "title",
-          {},
-          `${bar.kind === "main" ? selectedBaseline.label : selectedMilestone.label} · ${metricNames[name]} · ${formatMilliseconds(bar.value)} ms`,
-        ),
-      );
-      chart.append(
-        rectangle,
-        svgElement(
-          "text",
-          {
-            class: "value-label",
-            x: bar.x + barWidth / 2,
-            y: Math.max(top + 10, topY - 6),
-            "text-anchor": "middle",
-          },
-          formatMilliseconds(bar.value),
-        ),
-      );
-    }
-    speedupPoints.push({
-      x: center,
-      y: ySpeedup(value.speedup),
-      value: value.speedup,
-    });
+  return metrics.map(({ name, value }, index) => {
+    const center = layout.left + groupWidth * (index + 0.5);
+    renderMetricBars(chart, name, value, center, barWidth, layout);
     chart.append(
       svgElement(
         "text",
@@ -377,41 +383,67 @@ function renderChart(scenario) {
         metricNames[name],
       ),
     );
+    return {
+      x: center,
+      y: layout.ySpeedup(value.speedup),
+      value: value.speedup,
+    };
   });
+}
 
+function renderMetricBars(chart, name, value, center, barWidth, layout) {
+  const bars = [
+    { kind: "main", value: value.baselineMedianMs, x: center - barWidth - 2 },
+    { kind: "branch", value: value.currentMedianMs, x: center + 2 },
+  ];
+  for (const bar of bars) {
+    const topY = layout.yMilliseconds(bar.value);
+    const rectangle = svgElement("rect", {
+      class: `${bar.kind}-bar`,
+      x: bar.x,
+      y: topY,
+      width: barWidth,
+      height: Math.max(1, layout.baselineY - topY),
+      rx: 2,
+    });
+    rectangle.append(
+      svgElement(
+        "title",
+        {},
+        `${bar.kind === "main" ? selectedBaseline.label : selectedMilestone.label} · ${metricNames[name]} · ${formatMilliseconds(bar.value)} ms`,
+      ),
+    );
+    chart.append(
+      rectangle,
+      svgElement(
+        "text",
+        {
+          class: "value-label",
+          x: bar.x + barWidth / 2,
+          y: Math.max(layout.top + 10, topY - 6),
+          "text-anchor": "middle",
+        },
+        formatMilliseconds(bar.value),
+      ),
+    );
+  }
+}
+
+function renderSpeedupOverlay(chart, speedupPoints, layout) {
   chart.append(
     svgElement("polyline", {
       class: "speedup-line",
       points: speedupPoints.map((point) => `${point.x},${point.y}`).join(" "),
     }),
   );
-  for (const point of speedupPoints) {
-    chart.append(
-      svgElement("circle", {
-        class: "speedup-point",
-        cx: point.x,
-        cy: point.y,
-        r: 4,
-      }),
-      svgElement(
-        "text",
-        {
-          class: "speedup-label",
-          x: point.x,
-          y: Math.max(top + 12, point.y - 10),
-          "text-anchor": "middle",
-        },
-        `${point.value.toFixed(2)}×`,
-      ),
-    );
-  }
+  for (const point of speedupPoints) renderSpeedupPoint(chart, point, layout);
 
-  const parityY = ySpeedup(1);
+  const parityY = layout.ySpeedup(1);
   chart.append(
     svgElement("line", {
       class: "speedup-reference",
-      x1: left,
-      x2: width - right,
+      x1: layout.left,
+      x2: layout.width - layout.right,
       y1: parityY,
       y2: parityY,
     }),
@@ -419,11 +451,32 @@ function renderChart(scenario) {
       "text",
       {
         class: "speedup-reference-label",
-        x: left + 6,
+        x: layout.left + 6,
         y: parityY - 6,
         "text-anchor": "start",
       },
       "1× parity",
+    ),
+  );
+}
+
+function renderSpeedupPoint(chart, point, layout) {
+  chart.append(
+    svgElement("circle", {
+      class: "speedup-point",
+      cx: point.x,
+      cy: point.y,
+      r: 4,
+    }),
+    svgElement(
+      "text",
+      {
+        class: "speedup-label",
+        x: point.x,
+        y: Math.max(layout.top + 12, point.y - 10),
+        "text-anchor": "middle",
+      },
+      `${point.value.toFixed(2)}×`,
     ),
   );
 }

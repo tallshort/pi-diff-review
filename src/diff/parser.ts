@@ -48,93 +48,101 @@ function appendPierreFileDiff(
   file: FileDiffMetadata,
   pushLine: (line: Omit<ReviewLine, "id">) => void,
 ): void {
-  const previousFile =
-    file.prevName ?? (file.type === "new" ? undefined : file.name);
-  const nextFile = file.type === "deleted" ? undefined : file.name;
-  const displayPreviousFile = previousFile ?? file.name;
-  const displayNextFile = nextFile ?? file.name;
-  const currentFile = nextFile ?? previousFile ?? file.name;
-
-  pushLine({
-    kind: "meta",
-    text: `diff --git a/${displayPreviousFile} b/${displayNextFile}`,
-    filePath: currentFile,
-    commentable: false,
-  });
-
-  if (file.type === "new" && file.mode) {
-    pushLine({
-      kind: "meta",
-      text: `new file mode ${file.mode}`,
-      filePath: currentFile,
-      commentable: false,
-    });
-  } else if (file.type === "deleted" && file.mode) {
-    pushLine({
-      kind: "meta",
-      text: `deleted file mode ${file.mode}`,
-      filePath: currentFile,
-      commentable: false,
-    });
-  } else if (file.prevMode && file.mode && file.prevMode !== file.mode) {
-    pushLine({
-      kind: "meta",
-      text: `old mode ${file.prevMode}`,
-      filePath: currentFile,
-      commentable: false,
-    });
-    pushLine({
-      kind: "meta",
-      text: `new mode ${file.mode}`,
-      filePath: currentFile,
-      commentable: false,
-    });
-  }
-
-  if (file.prevObjectId && file.newObjectId) {
-    pushLine({
-      kind: "meta",
-      text: `index ${file.prevObjectId}..${file.newObjectId}${file.mode ? ` ${file.mode}` : ""}`,
-      filePath: currentFile,
-      commentable: false,
-    });
-  }
-
-  if (file.type === "rename-pure" || file.type === "rename-changed") {
-    if (file.prevName) {
-      pushLine({
-        kind: "meta",
-        text: `rename from ${file.prevName}`,
-        filePath: currentFile,
-        commentable: false,
-      });
-    }
-    pushLine({
-      kind: "meta",
-      text: `rename to ${file.name}`,
-      filePath: currentFile,
-      commentable: false,
-    });
-  }
+  const { previousFile, nextFile, currentFile } = resolvePierreFilePaths(file);
+  appendPierreMetadata(
+    pushLine,
+    currentFile,
+    `diff --git a/${previousFile ?? file.name} b/${nextFile ?? file.name}`,
+  );
+  appendPierreModeMetadata(file, currentFile, pushLine);
+  appendPierreIndexMetadata(file, currentFile, pushLine);
+  appendPierreRenameMetadata(file, currentFile, pushLine);
 
   if (file.hunks.length === 0) return;
-
-  pushLine({
-    kind: "meta",
-    text: previousFile ? `--- a/${previousFile}` : "--- /dev/null",
-    filePath: currentFile,
-    commentable: false,
-  });
-  pushLine({
-    kind: "meta",
-    text: nextFile ? `+++ b/${nextFile}` : "+++ /dev/null",
-    filePath: currentFile,
-    commentable: false,
-  });
-
+  appendPierreMetadata(
+    pushLine,
+    currentFile,
+    previousFile ? `--- a/${previousFile}` : "--- /dev/null",
+  );
+  appendPierreMetadata(
+    pushLine,
+    currentFile,
+    nextFile ? `+++ b/${nextFile}` : "+++ /dev/null",
+  );
   for (const hunk of file.hunks) {
     appendPierreHunk(file, hunk, currentFile, pushLine);
   }
+}
+
+function resolvePierreFilePaths(file: FileDiffMetadata): {
+  previousFile?: string;
+  nextFile?: string;
+  currentFile: string;
+} {
+  const previousFile =
+    file.prevName ?? (file.type === "new" ? undefined : file.name);
+  const nextFile = file.type === "deleted" ? undefined : file.name;
+  return {
+    previousFile,
+    nextFile,
+    currentFile: nextFile ?? previousFile ?? file.name,
+  };
+}
+
+function appendPierreMetadata(
+  pushLine: (line: Omit<ReviewLine, "id">) => void,
+  filePath: string,
+  text: string,
+): void {
+  pushLine({ kind: "meta", text, filePath, commentable: false });
+}
+
+function appendPierreModeMetadata(
+  file: FileDiffMetadata,
+  currentFile: string,
+  pushLine: (line: Omit<ReviewLine, "id">) => void,
+): void {
+  if (file.type === "new" && file.mode) {
+    appendPierreMetadata(pushLine, currentFile, `new file mode ${file.mode}`);
+    return;
+  }
+  if (file.type === "deleted" && file.mode) {
+    appendPierreMetadata(
+      pushLine,
+      currentFile,
+      `deleted file mode ${file.mode}`,
+    );
+    return;
+  }
+  if (file.prevMode && file.mode && file.prevMode !== file.mode) {
+    appendPierreMetadata(pushLine, currentFile, `old mode ${file.prevMode}`);
+    appendPierreMetadata(pushLine, currentFile, `new mode ${file.mode}`);
+  }
+}
+
+function appendPierreIndexMetadata(
+  file: FileDiffMetadata,
+  currentFile: string,
+  pushLine: (line: Omit<ReviewLine, "id">) => void,
+): void {
+  if (!file.prevObjectId || !file.newObjectId) return;
+  appendPierreMetadata(
+    pushLine,
+    currentFile,
+    `index ${file.prevObjectId}..${file.newObjectId}${file.mode ? ` ${file.mode}` : ""}`,
+  );
+}
+
+function appendPierreRenameMetadata(
+  file: FileDiffMetadata,
+  currentFile: string,
+  pushLine: (line: Omit<ReviewLine, "id">) => void,
+): void {
+  if (file.type !== "rename-pure" && file.type !== "rename-changed") return;
+  if (file.prevName) {
+    appendPierreMetadata(pushLine, currentFile, `rename from ${file.prevName}`);
+  }
+  appendPierreMetadata(pushLine, currentFile, `rename to ${file.name}`);
 }
 
 function appendPierreHunk(

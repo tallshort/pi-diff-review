@@ -23,6 +23,7 @@ import type {
   ReviewComment,
   ReviewLine,
   ReviewResult,
+  WorkspaceCommentSummary,
 } from "./review/types.ts";
 import { WorkspaceCommentStore } from "./review/workspace-comments.ts";
 import { parseViewFiles } from "./view/parser.ts";
@@ -134,83 +135,41 @@ export function registerViewCommand(pi: ExtensionAPI): void {
   });
 }
 
+type OpenReviewOptions = {
+  title: string;
+  promptLabel: string;
+  cacheKey: string;
+  reviewLines: ReviewLine[];
+  buildPrompt: (comments: ReviewComment[]) => string;
+  markReviewed?: (reviewedLines: ReviewLine[]) => void;
+  workspaceStore?: WorkspaceCommentStore;
+};
+
 async function openReview(
   pi: ExtensionAPI,
   ctx: ExtensionCommandContext,
-  options: {
-    title: string;
-    promptLabel: string;
-    cacheKey: string;
-    reviewLines: ReviewLine[];
-    buildPrompt: (comments: ReviewComment[]) => string;
-    markReviewed?: (reviewedLines: ReviewLine[]) => void;
-    workspaceStore?: WorkspaceCommentStore;
-  },
+  options: OpenReviewOptions,
 ): Promise<void> {
   const workspaceStore =
     options.workspaceStore ?? new WorkspaceCommentStore(ctx.cwd);
   const cachedComments = getCachedComments(ctx, options.cacheKey);
   const comments = workspaceStore.getVisibleComments(options.reviewLines);
-  for (const [id, comment] of cachedComments) {
-    comments.set(id, comment);
-  }
+  for (const [id, comment] of cachedComments) comments.set(id, comment);
 
   const explanations = getCachedExplanations(ctx, options.cacheKey);
   const ask = getCachedAsk(ctx, options.cacheKey);
+  notifyRestoredState(
+    ctx,
+    cachedComments.size,
+    explanations.size,
+    Boolean(ask),
+  );
+  notifyWorkspaceSummary(ctx, workspaceStore.summarize(options.reviewLines));
+
   let workspaceSummary = workspaceStore.summarize(options.reviewLines);
-  const summary = () => workspaceSummary;
-
-  if (cachedComments.size > 0) {
-    ctx.ui.notify(
-      `Restored ${cachedComments.size} cached review comment${cachedComments.size === 1 ? "" : "s"}.`,
-      "info",
-    );
-  }
-  if (explanations.size > 0) {
-    ctx.ui.notify(
-      `Restored ${explanations.size} cached explanation${explanations.size === 1 ? "" : "s"}.`,
-      "info",
-    );
-  }
-  if (ask) {
-    ctx.ui.notify("Restored cached ask answer.", "info");
-  }
-
-  const initialSummary = workspaceSummary;
-  if (initialSummary.hiddenInCurrentFiles > 0 || initialSummary.elsewhere > 0) {
-    ctx.ui.notify(
-      [
-        initialSummary.hiddenInCurrentFiles > 0
-          ? `${initialSummary.hiddenInCurrentFiles} comments hidden in current files`
-          : undefined,
-        initialSummary.elsewhere > 0
-          ? `${initialSummary.elsewhere} comments elsewhere in the workspace`
-          : undefined,
-      ]
-        .filter(Boolean)
-        .join(" • "),
-      "info",
-    );
-  }
-  if (initialSummary.stale > 0 || initialSummary.orphaned > 0) {
-    ctx.ui.notify(
-      [
-        initialSummary.stale > 0
-          ? `${initialSummary.stale} stale comment${initialSummary.stale === 1 ? "" : "s"}`
-          : undefined,
-        initialSummary.orphaned > 0
-          ? `${initialSummary.orphaned} orphaned comment${initialSummary.orphaned === 1 ? "" : "s"}`
-          : undefined,
-      ]
-        .filter(Boolean)
-        .join(" • "),
-      "warning",
-    );
-  }
-
   const result = await ctx.ui.custom<ReviewResult>(
-    (tui, theme, _keybindings, done) => {
-      return new ReviewComponent(
+    (tui, theme, _keys, done) =>
+      new ReviewComponent(
         tui,
         theme,
         options.title,
@@ -227,28 +186,84 @@ async function openReview(
           workspaceSummary = workspaceStore.summarize(options.reviewLines);
         },
         explanations,
-        (updatedExplanations) => {
-          persistCachedExplanations(pi, options.cacheKey, updatedExplanations);
-        },
+        (updatedExplanations) =>
+          persistCachedExplanations(pi, options.cacheKey, updatedExplanations),
         ask,
-        (updatedAsk) => {
-          persistCachedAsk(pi, options.cacheKey, updatedAsk);
-        },
-        () => summary(),
+        (updatedAsk) => persistCachedAsk(pi, options.cacheKey, updatedAsk),
+        () => workspaceSummary,
         options.markReviewed
           ? (reviewedLines) => options.markReviewed?.(reviewedLines)
           : undefined,
-      );
-    },
+      ),
   );
 
+  handleReviewResult(pi, ctx, options, result);
+}
+
+function notifyRestoredState(
+  ctx: ExtensionCommandContext,
+  commentCount: number,
+  explanationCount: number,
+  hasAsk: boolean,
+): void {
+  if (commentCount > 0) {
+    ctx.ui.notify(
+      `Restored ${commentCount} cached review comment${commentCount === 1 ? "" : "s"}.`,
+      "info",
+    );
+  }
+  if (explanationCount > 0) {
+    ctx.ui.notify(
+      `Restored ${explanationCount} cached explanation${explanationCount === 1 ? "" : "s"}.`,
+      "info",
+    );
+  }
+  if (hasAsk) ctx.ui.notify("Restored cached ask answer.", "info");
+}
+
+function notifyWorkspaceSummary(
+  ctx: ExtensionCommandContext,
+  summary: WorkspaceCommentSummary,
+): void {
+  const visibilityMessage = joinMessages(
+    summary.hiddenInCurrentFiles > 0
+      ? `${summary.hiddenInCurrentFiles} comments hidden in current files`
+      : undefined,
+    summary.elsewhere > 0
+      ? `${summary.elsewhere} comments elsewhere in the workspace`
+      : undefined,
+  );
+  if (visibilityMessage) ctx.ui.notify(visibilityMessage, "info");
+
+  const staleMessage = joinMessages(
+    summary.stale > 0
+      ? `${summary.stale} stale comment${summary.stale === 1 ? "" : "s"}`
+      : undefined,
+    summary.orphaned > 0
+      ? `${summary.orphaned} orphaned comment${summary.orphaned === 1 ? "" : "s"}`
+      : undefined,
+  );
+  if (staleMessage) ctx.ui.notify(staleMessage, "warning");
+}
+
+function joinMessages(...messages: Array<string | undefined>): string {
+  return messages
+    .filter((message): message is string => Boolean(message))
+    .join(" • ");
+}
+
+function handleReviewResult(
+  pi: ExtensionAPI,
+  ctx: ExtensionCommandContext,
+  options: OpenReviewOptions,
+  result: ReviewResult | undefined,
+): void {
   if (!result || result.action !== "submit") return;
   if (result.comments.length === 0) {
     ctx.ui.notify("No review comments to send.", "info");
     persistCachedComments(pi, options.cacheKey, []);
     return;
   }
-
   persistCachedComments(pi, options.cacheKey, []);
   pi.sendUserMessage(options.buildPrompt(result.comments));
 }
