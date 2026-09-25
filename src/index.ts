@@ -164,9 +164,8 @@ async function openReview(
     explanations.size,
     Boolean(ask),
   );
-  notifyWorkspaceSummary(ctx, workspaceStore.summarize(options.reviewLines));
-
   let workspaceSummary = workspaceStore.summarize(options.reviewLines);
+  notifyWorkspaceSummary(ctx, workspaceSummary);
   const result = await ctx.ui.custom<ReviewResult>(
     (tui, theme, _keys, done) =>
       new ReviewComponent(
