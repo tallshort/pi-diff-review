@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  buildExplanationScopeIndex,
   ExplanationController,
   getCurrentHunkScope,
 } from "../../src/explanation/controller.ts";
@@ -54,6 +55,34 @@ describe("getCurrentHunkScope", () => {
       ),
       undefined,
     );
+  });
+  it("builds one shared scope per contiguous hunk", () => {
+    const lines = [
+      line("a", "-old", "@@ -1 +1 @@"),
+      line("b", "+new", "@@ -1 +1 @@"),
+      line("c", " next", "@@ -2 +2 @@"),
+    ];
+
+    const scopes = buildExplanationScopeIndex(lines);
+
+    assert.strictEqual(scopes[0], scopes[1]);
+    assert.notStrictEqual(scopes[1], scopes[2]);
+    assert.equal(scopes[0]?.diffText, "-old\n+new");
+  });
+
+  it("builds file scopes for contiguous lines without hunk metadata", () => {
+    const lines = [
+      line("a", " first"),
+      line("b", " second"),
+      line("c", " third", undefined, "src/other.ts"),
+    ];
+
+    const scopes = buildExplanationScopeIndex(lines);
+
+    assert.strictEqual(scopes[0], scopes[1]);
+    assert.equal(scopes[0]?.key, "file:src/app.ts:0:1");
+    assert.equal(scopes[0]?.diffText, "first\nsecond");
+    assert.equal(scopes[2]?.key, "file:src/other.ts:2:2");
   });
 });
 

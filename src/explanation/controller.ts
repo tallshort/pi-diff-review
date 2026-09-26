@@ -7,75 +7,121 @@ import type { ReviewLine, ReviewTui } from "../review/types.ts";
 
 const LOADING_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
+export type ExplanationScopeIndex = ReadonlyArray<ExplanationScope | undefined>;
+
+export function buildExplanationScopeIndex(
+  lines: ReviewLine[],
+): ExplanationScopeIndex {
+  const scopes: Array<ExplanationScope | undefined> = new Array(lines.length);
+
+  indexHunkScopes(lines, scopes);
+  indexFileScopes(lines, scopes);
+
+  return scopes;
+}
+
 export function getCurrentHunkScope(
   lines: ReviewLine[],
   selected: number,
 ): ExplanationScope | undefined {
-  const selectedLine = lines[selected];
-  if (!selectedLine?.filePath) return undefined;
-  if (!selectedLine.commentable && !selectedLine.hunkLabel) return undefined;
+  return buildExplanationScopeIndex(lines)[selected];
+}
 
-  if (!selectedLine.hunkLabel) {
-    let start = selected;
-    while (
-      start > 0 &&
-      lines[start - 1]?.filePath === selectedLine.filePath &&
-      lines[start - 1]?.commentable
-    ) {
-      start--;
+function indexHunkScopes(
+  lines: ReviewLine[],
+  scopes: Array<ExplanationScope | undefined>,
+): void {
+  let start = 0;
+  while (start < lines.length) {
+    const line = lines[start];
+    if (!line?.filePath || !line.hunkLabel) {
+      start++;
+      continue;
     }
 
-    let end = selected;
-    while (
-      end + 1 < lines.length &&
-      lines[end + 1]?.filePath === selectedLine.filePath &&
-      lines[end + 1]?.commentable
-    ) {
-      end++;
-    }
-
-    const diffText = lines
-      .slice(start, end + 1)
-      .map((line) => line.text.replace(/^ /, ""))
-      .join("\n");
-    return {
-      key: `file:${selectedLine.filePath}:${start}:${end}`,
-      kind: "file",
-      title: selectedLine.filePath,
-      filePath: selectedLine.filePath,
-      diffText,
+    const end = findRangeEnd(
+      lines,
+      start,
+      (candidate) =>
+        candidate.filePath === line.filePath &&
+        candidate.hunkLabel === line.hunkLabel,
+    );
+    const scope: ExplanationScope = {
+      key: `hunk:${line.filePath}:${line.hunkLabel}:${start}:${end}`,
+      kind: "hunk",
+      title: `${line.filePath} ${line.hunkLabel}`,
+      filePath: line.filePath,
+      diffText: joinScopeLines(lines, start, end),
     };
+    fillScopeRange(scopes, start, end, scope);
+    start = end + 1;
   }
+}
 
-  let start = selected;
-  while (
-    start > 0 &&
-    lines[start - 1]?.filePath === selectedLine.filePath &&
-    lines[start - 1]?.hunkLabel === selectedLine.hunkLabel
-  ) {
-    start--;
+function indexFileScopes(
+  lines: ReviewLine[],
+  scopes: Array<ExplanationScope | undefined>,
+): void {
+  let start = 0;
+  while (start < lines.length) {
+    const line = lines[start];
+    if (!line?.filePath || !line.commentable) {
+      start++;
+      continue;
+    }
+
+    const end = findRangeEnd(
+      lines,
+      start,
+      (candidate) =>
+        candidate.filePath === line.filePath && candidate.commentable,
+    );
+    const scope: ExplanationScope = {
+      key: `file:${line.filePath}:${start}:${end}`,
+      kind: "file",
+      title: line.filePath,
+      filePath: line.filePath,
+      diffText: joinScopeLines(lines, start, end, true),
+    };
+    fillScopeRange(scopes, start, end, scope, true);
+    start = end + 1;
   }
+}
 
-  let end = selected;
-  while (
-    end + 1 < lines.length &&
-    lines[end + 1]?.filePath === selectedLine.filePath &&
-    lines[end + 1]?.hunkLabel === selectedLine.hunkLabel
-  ) {
-    end++;
-  }
+function findRangeEnd(
+  lines: ReviewLine[],
+  start: number,
+  belongsToRange: (line: ReviewLine) => boolean,
+): number {
+  let end = start;
+  while (end + 1 < lines.length && belongsToRange(lines[end + 1]!)) end++;
+  return end;
+}
 
-  const diffText = lines
+function joinScopeLines(
+  lines: ReviewLine[],
+  start: number,
+  end: number,
+  stripContextPrefix = false,
+): string {
+  return lines
     .slice(start, end + 1)
-    .map((line) => line.text)
+    .map((line) =>
+      stripContextPrefix ? line.text.replace(/^ /, "") : line.text,
+    )
     .join("\n");
-  return {
-    key: `hunk:${selectedLine.filePath}:${selectedLine.hunkLabel}:${start}:${end}`,
-    kind: "hunk",
-    title: `${selectedLine.filePath} ${selectedLine.hunkLabel}`,
-    filePath: selectedLine.filePath,
-    diffText,
-  };
+}
+
+function fillScopeRange(
+  scopes: Array<ExplanationScope | undefined>,
+  start: number,
+  end: number,
+  scope: ExplanationScope,
+  onlyEmpty = false,
+): void {
+  for (let index = start; index <= end; index++) {
+    if (!onlyEmpty || !scopes[index]) scopes[index] = scope;
+  }
 }
 
 export class ExplanationController {

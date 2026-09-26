@@ -22,8 +22,9 @@ import {
   getSelectionKey,
 } from "./comments.ts";
 import {
+  buildExplanationScopeIndex,
   ExplanationController,
-  getCurrentHunkScope,
+  type ExplanationScopeIndex,
 } from "../explanation/controller.ts";
 import { formatCommentLocation, formatLocation } from "./prompt.ts";
 import { ReviewNavigationState, type NavigationBounds } from "./navigation.ts";
@@ -108,6 +109,7 @@ export class ReviewComponent {
   private askScope?: ExplanationScope;
   private askAnchorIndex?: number;
   private explanationController: ExplanationController;
+  private readonly explanationScopes: ExplanationScopeIndex;
   private editor: Editor;
   private splitRows?: SplitDiffRow[];
   private readonly fileIndex: ReturnType<typeof buildReviewFileIndex>;
@@ -155,6 +157,7 @@ export class ReviewComponent {
       firstCommentable >= 0 ? firstCommentable : 0,
     );
     this.lines.forEach((line, index) => this.lineIndexById.set(line.id, index));
+    this.explanationScopes = buildExplanationScopeIndex(this.lines);
     this.fileIndex = buildReviewFileIndex(this.lines);
     this.reviewedOverlayCount = this.lines.filter(
       (line) => line.reviewedOverlay,
@@ -998,7 +1001,7 @@ export class ReviewComponent {
       return;
     }
 
-    const scope = getCurrentHunkScope(this.lines, lineIndex);
+    const scope = this.explanationScopes[lineIndex];
     if (!scope) return;
 
     this.pushInlineExplanationForScope(rows, lineIndex, width, scope);
@@ -1376,14 +1379,14 @@ export class ReviewComponent {
   ): { scope: ExplanationScope; anchorIndex: number } | undefined {
     const anchorIndex = this.lineIndexById.get(cachedAsk.anchorLineId);
     if (anchorIndex != null) {
-      const scope = getCurrentHunkScope(this.lines, anchorIndex);
+      const scope = this.explanationScopes[anchorIndex];
       if (scope?.key === cachedAsk.scopeKey) {
         return { scope, anchorIndex };
       }
     }
 
     for (let index = 0; index < this.lines.length; index++) {
-      const scope = getCurrentHunkScope(this.lines, index);
+      const scope = this.explanationScopes[index];
       if (scope?.key === cachedAsk.scopeKey) {
         return { scope, anchorIndex: index };
       }
@@ -2212,7 +2215,7 @@ export class ReviewComponent {
   }
 
   private getCurrentHunkScope(): ExplanationScope | undefined {
-    return getCurrentHunkScope(this.lines, this.selected);
+    return this.explanationScopes[this.selected];
   }
 }
 
