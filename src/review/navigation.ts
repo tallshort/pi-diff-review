@@ -5,6 +5,11 @@ export type JumpBoundaryResult = {
   clearedSelection: boolean;
 };
 
+export type NavigationBounds = {
+  start: number;
+  end: number;
+};
+
 export class ReviewNavigationState {
   selected: number;
   scrollTop = 0;
@@ -19,8 +24,8 @@ export class ReviewNavigationState {
     this.selected = this.clampLineIndex(initialSelected);
   }
 
-  move(delta: number): boolean {
-    return this.setSelected(this.selected + delta);
+  move(delta: number, bounds?: NavigationBounds): boolean {
+    return this.setSelected(this.selected + delta, bounds);
   }
 
   jumpToBoundary(boundary: "start" | "end"): JumpBoundaryResult {
@@ -37,15 +42,15 @@ export class ReviewNavigationState {
     return { changed, clearedSelection: hadSelection };
   }
 
-  extendSelection(delta: number): boolean {
-    return this.extendSelectionTo(this.selected + delta);
+  extendSelection(delta: number, bounds?: NavigationBounds): boolean {
+    return this.extendSelectionTo(this.selected + delta, bounds);
   }
 
-  extendSelectionTo(index: number): boolean {
+  extendSelectionTo(index: number, bounds?: NavigationBounds): boolean {
     if (this.selectionAnchor == null) {
       this.selectionAnchor = this.selected;
     }
-    const next = this.clampLineIndex(index);
+    const next = this.clampLineIndex(index, bounds);
     if (next === this.selected) return false;
     this.selected = next;
     return true;
@@ -57,8 +62,8 @@ export class ReviewNavigationState {
     return true;
   }
 
-  setSelected(index: number): boolean {
-    const next = this.clampLineIndex(index);
+  setSelected(index: number, bounds?: NavigationBounds): boolean {
+    const next = this.clampLineIndex(index, bounds);
     if (next === this.selected) return false;
     this.selected = next;
     return true;
@@ -108,7 +113,13 @@ export class ReviewNavigationState {
     );
   }
 
-  private clampLineIndex(index: number): number {
-    return Math.max(0, Math.min(Math.max(0, this.lineCount - 1), index));
+  private clampLineIndex(index: number, bounds?: NavigationBounds): number {
+    const lastLineIndex = Math.max(0, this.lineCount - 1);
+    const start = Math.max(0, Math.min(lastLineIndex, bounds?.start ?? 0));
+    const end = Math.max(
+      start,
+      Math.min(lastLineIndex, bounds?.end ?? lastLineIndex),
+    );
+    return Math.max(start, Math.min(end, index));
   }
 }

@@ -17,6 +17,7 @@ import {
   persistCachedComments,
   persistCachedExplanations,
 } from "./review/cache.ts";
+import { formatCommentCount } from "./review/comments.ts";
 import { ReviewComponent } from "./review/component.ts";
 import { buildReviewPrompt, buildViewReviewPrompt } from "./review/prompt.ts";
 import type {
@@ -226,20 +227,18 @@ function notifyWorkspaceSummary(
 ): void {
   const visibilityMessage = joinMessages(
     summary.hiddenInCurrentFiles > 0
-      ? `${summary.hiddenInCurrentFiles} comments hidden in current files`
+      ? `${formatCommentCount(summary.hiddenInCurrentFiles)} hidden in current files`
       : undefined,
     summary.elsewhere > 0
-      ? `${summary.elsewhere} comments elsewhere in the workspace`
+      ? `${formatCommentCount(summary.elsewhere)} elsewhere in the workspace`
       : undefined,
   );
   if (visibilityMessage) ctx.ui.notify(visibilityMessage, "info");
 
   const staleMessage = joinMessages(
-    summary.stale > 0
-      ? `${summary.stale} stale comment${summary.stale === 1 ? "" : "s"}`
-      : undefined,
+    summary.stale > 0 ? formatCommentCount(summary.stale, "stale") : undefined,
     summary.orphaned > 0
-      ? `${summary.orphaned} orphaned comment${summary.orphaned === 1 ? "" : "s"}`
+      ? formatCommentCount(summary.orphaned, "orphaned")
       : undefined,
   );
   if (staleMessage) ctx.ui.notify(staleMessage, "warning");

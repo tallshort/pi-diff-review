@@ -53,4 +53,17 @@ describe("ReviewNavigationState", () => {
     state.ensureScroll(10, 99, 100);
     assert.equal(state.scrollTop, 90);
   });
+
+  it("keeps movement and selection inside explicit bounds", () => {
+    const state = new ReviewNavigationState(10, 4);
+    const bounds = { start: 3, end: 5 };
+
+    assert.equal(state.move(10, bounds), true);
+    assert.equal(state.selected, 5);
+    assert.equal(state.move(1, bounds), false);
+
+    assert.equal(state.extendSelection(-10, bounds), true);
+    assert.equal(state.selected, 3);
+    assert.deepEqual(state.getSelectionBounds(), { start: 3, end: 5 });
+  });
 });

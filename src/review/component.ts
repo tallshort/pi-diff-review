@@ -26,7 +26,7 @@ import {
   getCurrentHunkScope,
 } from "../explanation/controller.ts";
 import { formatCommentLocation, formatLocation } from "./prompt.ts";
-import { ReviewNavigationState } from "./navigation.ts";
+import { ReviewNavigationState, type NavigationBounds } from "./navigation.ts";
 import { ReviewSearchState } from "./search.ts";
 import { buildReviewFileIndex, type ReviewFileSection } from "./files.ts";
 import { padToWidth, lineNumberCell } from "../render/utils.ts";
@@ -1001,48 +1001,67 @@ export class ReviewComponent {
     const scope = getCurrentHunkScope(this.lines, lineIndex);
     if (!scope) return;
 
-    if (
-      this.visibleExplanationKeys.has(scope.key) &&
-      this.getExplanationAnchorIndex(lineIndex, scope.key) === lineIndex
-    ) {
-      const explanation = this.explanationController.getState(scope);
-      if (!this.explanationController.isAvailable) {
-        this.pushExplanationBlock(rows, "Explanation unavailable.", width);
-      } else if (!explanation) {
-        this.pushExplanationBlock(rows, "No explanation generated yet.", width);
-      } else if (explanation.status === "loading") {
-        this.pushExplanationBlock(
-          rows,
-          `${this.explanationController.getLoadingFrame()} ${explanation.text || "Generating explanation..."}`,
-          width,
-        );
-      } else if (explanation.status === "error") {
-        this.pushExplanationBlock(
-          rows,
-          `Explanation failed: ${explanation.message}`,
-          width,
-        );
-      } else {
-        this.pushExplanationBlock(rows, explanation.text, width);
-      }
+    this.pushInlineExplanationForScope(rows, lineIndex, width, scope);
+    this.pushInlineAskInputRows(rows, lineIndex, width, scope);
+    this.pushInlineAskResultRows(rows, lineIndex, width, scope);
+  }
+
+  private pushInlineExplanationForScope(
+    rows: AnnotatedDiffRow[],
+    lineIndex: number,
+    width: number,
+    scope: ExplanationScope,
+  ): void {
+    if (!this.visibleExplanationKeys.has(scope.key)) return;
+    if (this.getExplanationAnchorIndex(lineIndex, scope.key) !== lineIndex)
+      return;
+
+    this.pushExplanationBlock(rows, this.getExplanationText(scope), width);
+  }
+
+  private getExplanationText(scope: ExplanationScope): string {
+    if (!this.explanationController.isAvailable) {
+      return "Explanation unavailable.";
     }
 
-    if (
-      this.askInputMode &&
-      this.askScope?.key === scope.key &&
-      this.askAnchorIndex === lineIndex
-    ) {
-      this.pushInlineEditorBlock(rows, "Ask about this hunk", width);
-    }
+    const explanation = this.explanationController.getState(scope);
+    if (!explanation) return "No explanation generated yet.";
 
-    if (
-      !this.askInputMode &&
-      this.askScope?.key === scope.key &&
-      this.askAnchorIndex === lineIndex
-    ) {
-      const askState = this.explanationController.getAskState();
-      if (askState) this.pushAskBlock(rows, askState, width);
+    switch (explanation.status) {
+      case "loading":
+        return `${this.explanationController.getLoadingFrame()} ${explanation.text || "Generating explanation..."}`;
+      case "error":
+        return `Explanation failed: ${explanation.message}`;
+      case "ready":
+        return explanation.text;
     }
+  }
+
+  private pushInlineAskInputRows(
+    rows: AnnotatedDiffRow[],
+    lineIndex: number,
+    width: number,
+    scope: ExplanationScope,
+  ): void {
+    if (!this.askInputMode || !this.isAskAnchoredAt(scope, lineIndex)) return;
+    this.pushInlineEditorBlock(rows, "Ask about this hunk", width);
+  }
+
+  private pushInlineAskResultRows(
+    rows: AnnotatedDiffRow[],
+    lineIndex: number,
+    width: number,
+    scope: ExplanationScope,
+  ): void {
+    if (this.askInputMode || !this.isAskAnchoredAt(scope, lineIndex)) return;
+    const askState = this.explanationController.getAskState();
+    if (askState) this.pushAskBlock(rows, askState, width);
+  }
+
+  private isAskAnchoredAt(scope: ExplanationScope, lineIndex: number): boolean {
+    return (
+      this.askScope?.key === scope.key && this.askAnchorIndex === lineIndex
+    );
   }
 
   private pushAnnotationBlock(
@@ -1273,7 +1292,7 @@ export class ReviewComponent {
     );
   }
 
-  private getNavigationBounds(): { start: number; end: number } | undefined {
+  private getNavigationBounds(): NavigationBounds | undefined {
     if (this.lines.length === 0) return undefined;
     const focusedFile = this.focusedFilePath
       ? this.getFocusedFileSection()
@@ -1664,12 +1683,7 @@ export class ReviewComponent {
 
   private move(delta: number): void {
     const bounds = this.getNavigationBounds();
-    if (!bounds) return;
-    const next = Math.max(
-      bounds.start,
-      Math.min(bounds.end, this.selected + delta),
-    );
-    if (!this.navigation.setSelected(next)) return;
+    if (!bounds || !this.navigation.move(delta, bounds)) return;
     this.tui.requestRender();
   }
 
@@ -1772,12 +1786,7 @@ export class ReviewComponent {
 
   private extendSelection(delta: number): void {
     const bounds = this.getNavigationBounds();
-    if (!bounds) return;
-    const next = Math.max(
-      bounds.start,
-      Math.min(bounds.end, this.selected + delta),
-    );
-    if (!this.navigation.extendSelectionTo(next)) return;
+    if (!bounds || !this.navigation.extendSelection(delta, bounds)) return;
     this.tui.requestRender();
   }
 
@@ -2202,7 +2211,7 @@ export class ReviewComponent {
     this.explanationController.ensure(this.getCurrentHunkScope());
   }
 
-  private getCurrentHunkScope() {
+  private getCurrentHunkScope(): ExplanationScope | undefined {
     return getCurrentHunkScope(this.lines, this.selected);
   }
 }

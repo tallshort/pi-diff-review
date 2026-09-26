@@ -71,3 +71,8 @@ export function buildCommentLineKeys(
 
   return commentLineKeys;
 }
+
+export function formatCommentCount(count: number, adjective?: string): string {
+  const qualifier = adjective ? `${adjective} ` : "";
+  return `${count} ${qualifier}comment${count === 1 ? "" : "s"}`;
+}
