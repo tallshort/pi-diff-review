@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Compatibility
+
+- Require `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` 0.81.0 or newer.
+
 ### Performance
 
 The completed optimizations below are ordered by impact on large diffs. Anonymized measurements are recorded under `benchmark/results/`.
@@ -18,6 +22,7 @@ The completed optimizations below are ordered by impact on large diffs. Anonymiz
 - Cache the workspace comment summary and recompute it only when comments change, rather than during every render.
 - Preserve syntax-highlight results across file visibility changes when no search is active, avoiding unnecessary re-highlighting during file navigation.
 - Skip per-line explanation-scope lookup while no explanation or ask UI is active.
+- Precompute explanation scopes once when a review opens, then reuse the index during rendering and cached-answer restoration instead of repeatedly scanning contiguous diff ranges.
 
 #### Lower expected impact
 
