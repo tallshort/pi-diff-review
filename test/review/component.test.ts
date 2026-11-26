@@ -556,6 +556,28 @@ describe("ReviewComponent", () => {
     assert.equal((component as any).selected, 2);
   });
 
+  for (const focused of [false, true]) {
+    it(`switches files with Chinese bracket keys with focus ${focused}`, () => {
+      const component = createComponent(buildMultiFileLines());
+      (component as any).selected = 2;
+      if (focused) component.handleInput("f");
+
+      component.handleInput("】");
+      assert.equal((component as any).selected, 5);
+      assert.equal(
+        (component as any).focusedFilePath,
+        focused ? "src/b.ts" : undefined,
+      );
+
+      component.handleInput("【");
+      assert.equal((component as any).selected, 2);
+      assert.equal(
+        (component as any).focusedFilePath,
+        focused ? "src/a.ts" : undefined,
+      );
+    });
+  }
+
   it("uses an incremental render when jumping between files", () => {
     const renderRequests: boolean[] = [];
     const component = createComponent(buildMultiFileLines(), {

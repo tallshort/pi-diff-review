@@ -446,9 +446,11 @@ export class ReviewComponent {
         this.jumpToBoundary("end");
         return true;
       case "[":
+      case "【":
         this.jumpFile(-1);
         return true;
       case "]":
+      case "】":
         this.jumpFile(1);
         return true;
       case "J":
