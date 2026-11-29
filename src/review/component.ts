@@ -169,6 +169,10 @@ export class ReviewComponent {
     this.explanationScopes = buildExplanationScopeIndex(this.lines);
     this.fileIndex = buildReviewFileIndex(this.lines);
     this.fileSidebar = buildReviewFileSidebar(this.fileIndex.sections);
+    this.focusedFilePath =
+      this.getCurrentFileSection()?.filePath ??
+      this.fileIndex.sections[0]?.filePath;
+    this.ensureSelectedVisible();
     this.reviewedOverlayCount = this.lines.filter(
       (line) => line.reviewedOverlay,
     ).length;
@@ -377,11 +381,6 @@ export class ReviewComponent {
       this.clearSearch();
     } else if (this.hasSelection()) {
       this.clearSelection();
-    } else if (this.focusedFilePath) {
-      this.focusedFilePath = undefined;
-      this.invalidateHighlightsForVisibilityChange();
-      this.invalidateAnnotatedRows();
-      this.tui.requestRender(true);
     } else {
       this.done({ action: "cancel" });
     }

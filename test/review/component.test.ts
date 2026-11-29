@@ -182,6 +182,7 @@ describe("ReviewComponent", () => {
     const component = createComponent(buildLines(40));
     const state = component as any;
 
+    component.handleInput("f");
     state.selected = 10;
     state.getVisibleLineIndexes = () => {
       throw new Error("unfocused navigation should use direct line indexes");
@@ -228,9 +229,10 @@ describe("ReviewComponent", () => {
     assert.equal(state.selected, 0);
   });
 
-  it("lazily builds only visible rows on the initial unified render", () => {
+  it("lazily builds only visible rows in unfocused unified mode", () => {
     const component = createComponent(buildLines(100));
 
+    component.handleInput("f");
     component.render(100);
 
     assert.equal((component as any).annotatedRows, undefined);
@@ -240,6 +242,7 @@ describe("ReviewComponent", () => {
   it("renders all visible multi-file rows in lazy unified mode", () => {
     const component = createComponent(buildMultiFileLines());
 
+    component.handleInput("f");
     const output = component.render(100).join("\n");
 
     assert.equal((component as any).annotatedRows, undefined);
@@ -512,17 +515,59 @@ describe("ReviewComponent", () => {
     assert.deepEqual(persisted, []);
   });
 
-  it("focuses the current file and hides other files", () => {
+  it("focuses the current file by default and toggles back to all files with f", () => {
     const component = createComponent(buildMultiFileLines());
 
     (component as any).selected = 2;
-    component.handleInput("f");
     component.handleInput("t");
-    const output = component.render(100).join("\n");
+    let output = component.render(100).join("\n");
 
     assert.match(output, /src\/a\.ts/);
     assert.doesNotMatch(output, /src\/b\.ts/);
     assert.match(output, /\[focused\]/);
+
+    component.handleInput("f");
+    output = component.render(100).join("\n");
+    assert.match(output, /src\/a\.ts/);
+    assert.match(output, /src\/b\.ts/);
+    assert.doesNotMatch(output, /\[focused\]/);
+  });
+
+  it("exits directly on Esc while in default focus mode", () => {
+    const results: unknown[] = [];
+    const component = createComponent(buildMultiFileLines(), {
+      done: (result) => results.push(result),
+    });
+
+    assert.equal((component as any).focusedFilePath, "src/a.ts");
+    component.handleInput("\x1b");
+
+    assert.deepEqual(results, [{ action: "cancel" }]);
+    assert.equal((component as any).focusedFilePath, "src/a.ts");
+  });
+
+  it("moves selection into the first file section when leading lines have no filePath", () => {
+    const component = createComponent([
+      {
+        id: "preamble",
+        kind: "meta",
+        text: "commit header",
+        commentable: false,
+      },
+      {
+        id: "file-meta",
+        kind: "meta",
+        text: "diff --git a/a.ts b/a.ts",
+        filePath: "src/a.ts",
+        commentable: false,
+      },
+    ]);
+
+    assert.equal((component as any).focusedFilePath, "src/a.ts");
+    assert.equal((component as any).selected, 1);
+
+    component.handleInput("f");
+    assert.equal((component as any).focusedFilePath, undefined);
   });
 
   it("keeps boundary and selection navigation inside the focused file", () => {
@@ -530,7 +575,6 @@ describe("ReviewComponent", () => {
     const state = component as any;
 
     state.selected = 2;
-    component.handleInput("f");
     state.getVisibleLineIndexes = () => {
       throw new Error("focused navigation should use section bounds");
     };
@@ -560,7 +604,7 @@ describe("ReviewComponent", () => {
     it(`switches files with Chinese bracket keys with focus ${focused}`, () => {
       const component = createComponent(buildMultiFileLines());
       (component as any).selected = 2;
-      if (focused) component.handleInput("f");
+      if (!focused) component.handleInput("f");
 
       component.handleInput("】");
       assert.equal((component as any).selected, 5);
@@ -594,7 +638,6 @@ describe("ReviewComponent", () => {
     const component = createComponent(buildMultiFileLines());
 
     (component as any).selected = 2;
-    component.handleInput("f");
     component.handleInput("]");
 
     assert.equal((component as any).selected, 5);
@@ -611,7 +654,6 @@ describe("ReviewComponent", () => {
     const component = createComponent(buildMultiFileLines());
 
     (component as any).selected = 2;
-    component.handleInput("f");
     component.handleInput("t");
     component.handleInput("]");
 
@@ -631,6 +673,7 @@ describe("ReviewComponent", () => {
   it("keeps syntax highlighting cached when switching focused files", () => {
     const component = createComponent(buildMultiFileLines());
 
+    component.handleInput("f");
     component.render(100);
     const cache = (component as any).highlightedLineCache as Map<
       string,
@@ -650,7 +693,6 @@ describe("ReviewComponent", () => {
     const component = createComponent(buildMultiFileLines());
 
     (component as any).selected = 2;
-    component.handleInput("f");
     component.render(100);
     const cachedRows = (component as any).annotatedRows;
     (component as any).getVisibleLineIndexes = () => {
@@ -704,14 +746,14 @@ describe("ReviewComponent", () => {
       .renderFileSidebar(24, 2)
       .join("\n");
     assert.match(narrowSidebar, /^…\/nested\/nested\/nested\/\s*$/m);
-    assert.match(narrowSidebar, /^  file\.ts\s+\+0 -0$/m);
+    assert.match(narrowSidebar, /^  file\.ts\s+\+0 -0 \*$/m);
 
     const wideSidebar = (component as any).renderFileSidebar(60, 2).join("\n");
     assert.match(
       wideSidebar,
       /^…\/nested\/nested\/nested\/nested\/nested\/nested\/nested\/nested\/\s*$/m,
     );
-    assert.match(wideSidebar, /^  file\.ts\s+\+0 -0$/m);
+    assert.match(wideSidebar, /^  file\.ts\s+\+0 -0 \*$/m);
 
     const longNameLines = buildMultiFileLines().map((line) => ({
       ...line,
@@ -720,7 +762,7 @@ describe("ReviewComponent", () => {
     const longNameSidebar = (createComponent(longNameLines) as any)
       .renderFileSidebar(24, 2)
       .join("\n");
-    assert.match(longNameSidebar, /^  very-long-compo.*….* \+0 -0$/m);
+    assert.match(longNameSidebar, /^  very-long-com.*….* \+0 -0 \*$/m);
     assert.doesNotMatch(longNameSidebar, /\.\.\./);
   });
 
@@ -735,14 +777,14 @@ describe("ReviewComponent", () => {
     (component as any).selected = 2;
     let output = component.render(100).join("\n");
     assert.match(output, /^src\//m);
-    assert.match(output, /<bg:selectedBg>  a\.ts\s+\+0 -0<\/bg:selectedBg>/);
+    assert.match(output, /<bg:selectedBg>  a\.ts\s+\+0 -0 \*<\/bg:selectedBg>/);
     assert.match(output, /^  b\.ts\s+\+0 -0/m);
     assert.doesNotMatch(output, /Files/);
     assert.match(output, /<bg:selectedBg> src\/a\.ts  \+0 -0/);
 
     component.handleInput("]");
     output = component.render(100).join("\n");
-    assert.match(output, /<bg:selectedBg>  b\.ts\s+\+0 -0<\/bg:selectedBg>/);
+    assert.match(output, /<bg:selectedBg>  b\.ts\s+\+0 -0 \*<\/bg:selectedBg>/);
   });
 
   it("toggles line wrap for long diff lines", () => {
