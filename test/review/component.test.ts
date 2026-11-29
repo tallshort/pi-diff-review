@@ -229,6 +229,122 @@ describe("ReviewComponent", () => {
     assert.equal(state.selected, 0);
   });
 
+  it("lazily builds only visible rows in default focused unified mode", () => {
+    const component = createComponent(buildLines(100));
+
+    let output = component.render(100).join("\n");
+    assert.equal((component as any).annotatedRows, undefined);
+    assert.ok((component as any).highlightedLineCache.size < 100);
+    assert.match(output, /src\/example\.ts.*\[focused\]/);
+    assert.match(output, / line 0/);
+
+    component.handleInput("G");
+    output = component.render(100).join("\n");
+    assert.equal((component as any).annotatedRows, undefined);
+    assert.match(output, / line 99/);
+  });
+
+  it("renders all matching sections when a focused file spans non-contiguous sections", () => {
+    const base = buildMultiFileLines();
+    const lines = [
+      ...base,
+      {
+        id: "a-second-meta",
+        kind: "meta" as const,
+        text: "diff --git a/a.ts b/a.ts",
+        filePath: "src/a.ts",
+        commentable: false,
+      },
+      {
+        id: "a-second-line",
+        kind: "add" as const,
+        text: "+omega",
+        filePath: "src/a.ts",
+        newLineNumber: 20,
+        commentable: true,
+        hunkLabel: "@@ -20 +20 @@",
+      },
+    ];
+    const component = createComponent(lines);
+
+    const output = component.render(100).join("\n");
+    assert.match(output, /alpha/);
+    assert.match(output, /20 omega/);
+    assert.doesNotMatch(output, /beta/);
+  });
+
+  it("builds split diff rows lazily per focused file section", () => {
+    const component = createComponent(buildMultiFileLines());
+
+    component.handleInput("v");
+    let output = component.render(100).join("\n");
+    assert.equal((component as any).splitRowsBySection.size, 1);
+    assert.match(output, /alpha/);
+    assert.doesNotMatch(output, /beta/);
+
+    component.handleInput("]");
+    output = component.render(100).join("\n");
+    assert.equal((component as any).splitRowsBySection.size, 2);
+    assert.match(output, /beta/);
+    assert.doesNotMatch(output, /alpha/);
+  });
+
+  it("reuses cached annotated rows while navigating with an explanation open", async () => {
+    let emitDelta: ((delta: string) => void) | undefined;
+    let resolveExplain: ((text: string) => void) | undefined;
+    const component = createComponent(buildLines(6), {
+      explainer: {
+        explain: (_scope, _question, callbacks) => {
+          emitDelta = callbacks?.onDelta;
+          return new Promise<string>((resolve) => {
+            resolveExplain = resolve;
+          });
+        },
+      },
+    });
+
+    component.handleInput("?");
+    component.render(100);
+    const firstRows = (component as any).annotatedRows;
+    assert.ok(firstRows);
+
+    component.handleInput("j");
+    component.render(100);
+    assert.equal((component as any).annotatedRows, firstRows);
+
+    emitDelta?.("streaming explanation");
+    const updatedOutput = component.render(100).join("\n");
+    const streamingRows = (component as any).annotatedRows;
+    assert.notEqual(streamingRows, firstRows);
+    assert.match(updatedOutput, /streaming explanation/);
+
+    resolveExplain?.("final explanation");
+    await Promise.resolve();
+    const finalOutput = component.render(100).join("\n");
+    assert.notEqual((component as any).annotatedRows, streamingRows);
+    assert.match(finalOutput, /final explanation/);
+    component.dispose();
+  });
+
+  it("closes a superseded loading explanation pane when opening another hunk", () => {
+    const component = createComponent(buildMultiFileLines(), {
+      explainer: {
+        explain: () => new Promise<string>(() => undefined),
+      },
+    });
+
+    component.handleInput("?");
+    assert.equal((component as any).visibleExplanationKeys.size, 1);
+
+    component.handleInput("]");
+    component.handleInput("?");
+    assert.equal((component as any).visibleExplanationKeys.size, 1);
+    component.handleInput("f");
+    const output = component.render(100).join("\n");
+    assert.doesNotMatch(output, /No explanation generated yet\./);
+    component.dispose();
+  });
+
   it("lazily builds only visible rows in unfocused unified mode", () => {
     const component = createComponent(buildLines(100));
 

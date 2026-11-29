@@ -135,4 +135,72 @@ describe("ExplanationController", () => {
     assert.equal(changed?.get(scope.key), "final explanation");
     controller.dispose();
   });
+
+  it("bumps revision, stops idle timer, and ignores late updates after clearAsk", async () => {
+    let emitDelta: ((delta: string) => void) | undefined;
+    let resolveAsk: ((text: string) => void) | undefined;
+    const explainer: DiffExplainer = {
+      explain(_scope, _question, options) {
+        emitDelta = options?.onDelta;
+        return new Promise<string>((resolve) => {
+          resolveAsk = resolve;
+        });
+      },
+    };
+    const controller = new ExplanationController(
+      { requestRender: () => undefined },
+      explainer,
+    );
+
+    const initialRevision = controller.getRevision();
+    controller.ask(scope, "why?");
+    assert.ok(controller.getRevision() > initialRevision);
+    assert.notEqual((controller as any).loadingTimer, undefined);
+
+    const loadingRevision = controller.getRevision();
+    controller.clearAsk();
+    assert.equal(controller.getAskState(), undefined);
+    assert.ok(controller.getRevision() > loadingRevision);
+    assert.equal((controller as any).loadingTimer, undefined);
+
+    const clearedRevision = controller.getRevision();
+    emitDelta?.("late delta");
+    resolveAsk?.("late final");
+    await Promise.resolve();
+    assert.equal(controller.getAskState(), undefined);
+    assert.equal(controller.getRevision(), clearedRevision);
+    controller.dispose();
+  });
+
+  it("cleans up superseded loading explanation so the loading timer stops when idle", async () => {
+    const resolvers: Array<(text: string) => void> = [];
+    const explainer: DiffExplainer = {
+      explain() {
+        return new Promise<string>((resolve) => {
+          resolvers.push(resolve);
+        });
+      },
+    };
+    const otherScope: ExplanationScope = {
+      ...scope,
+      key: "hunk:src/app.ts:@@ -5 +5 @@:4:5",
+    };
+    const controller = new ExplanationController(
+      { requestRender: () => undefined },
+      explainer,
+    );
+
+    controller.ensure(scope);
+    assert.equal(controller.getState(scope)?.status, "loading");
+
+    controller.ensure(otherScope);
+    assert.equal(controller.getState(scope), undefined);
+    assert.equal(controller.getState(otherScope)?.status, "loading");
+
+    resolvers[1]?.("second ready");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(controller.getState(otherScope)?.status, "ready");
+    assert.equal((controller as any).loadingTimer, undefined);
+    controller.dispose();
+  });
 });

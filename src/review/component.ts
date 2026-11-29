@@ -71,7 +71,7 @@ type InlineBoxRow = {
 type AnnotatedDiffRow =
   | { kind: "file-header"; file: ReviewFileSection }
   | { kind: "diff"; lineIndex: number; segmentIndex: number }
-  | { kind: "split"; splitRowIndex: number; segmentIndex: number }
+  | { kind: "split"; splitRow: SplitDiffRow; segmentIndex: number }
   | InlineBoxRow;
 
 const HELP_COMMANDS = [
@@ -119,7 +119,7 @@ export class ReviewComponent {
   private explanationController: ExplanationController;
   private readonly explanationScopes: ExplanationScopeIndex;
   private editor: Editor;
-  private splitRows?: SplitDiffRow[];
+  private splitRowsBySection = new Map<number, SplitDiffRow[]>();
   private readonly fileIndex: ReturnType<typeof buildReviewFileIndex>;
   private readonly fileSidebar: ReturnType<typeof buildReviewFileSidebar>;
   private focusedFilePath?: string;
@@ -136,10 +136,11 @@ export class ReviewComponent {
   private annotatedRowsMode?: DiffRenderMode;
   private annotatedRowsLineWrapEnabled = false;
   private annotatedRowsInlineAnnotationsVisible = true;
-  private annotatedRowsVisibleExplanationCount = 0;
+  private annotatedRowsExplanationRevision = -1;
   private annotatedRowByLineIndex?: number[];
   private annotatedRowsFocusedFilePath?: string;
   private readonly unifiedDisplayRowBySection: number[];
+  private readonly multiSectionFilePaths = new Set<string>();
   private reviewedOverlayCount: number;
 
   constructor(
@@ -177,9 +178,15 @@ export class ReviewComponent {
       (line) => line.reviewedOverlay,
     ).length;
     let displayRow = 0;
+    const seenFilePaths = new Set<string>();
     this.unifiedDisplayRowBySection = this.fileIndex.sections.map((section) => {
+      if (seenFilePaths.has(section.filePath)) {
+        this.multiSectionFilePaths.add(section.filePath);
+      } else {
+        seenFilePaths.add(section.filePath);
+      }
       const start = displayRow;
-      displayRow += section.endLineIndex - section.startLineIndex + 2;
+      displayRow += this.getUnifiedSectionRowCount(section);
       return start;
     });
     this.search = new ReviewSearchState(this.lines, (lineIndex) =>
@@ -732,8 +739,8 @@ export class ReviewComponent {
 
       if (annotated.kind === "split") {
         output.push(
-          this.renderSplitDiffRowAt(
-            annotated.splitRowIndex,
+          this.renderSplitDiffRow(
+            annotated.splitRow,
             annotated.segmentIndex,
             width,
           ),
@@ -749,7 +756,8 @@ export class ReviewComponent {
 
   private canRenderLazyUnifiedRows(): boolean {
     return (
-      this.focusedFilePath == null &&
+      (!this.focusedFilePath ||
+        !this.multiSectionFilePaths.has(this.focusedFilePath)) &&
       this.diffRenderMode === "unified" &&
       !this.lineWrapEnabled &&
       this.comments.size === 0 &&
@@ -763,15 +771,19 @@ export class ReviewComponent {
   private renderLazyUnifiedRows(width: number, height: number): string[] {
     const output: string[] = [];
     const selection = this.getSelectionBounds();
+    const focusedFile = this.getFocusedFileSection();
+
     for (let row = 0; row < height; row++) {
       const displayRow = this.scrollTop + row;
-      const sectionIndex = this.getUnifiedSectionIndexAt(displayRow);
-      if (sectionIndex == null) {
+      const resolved = this.resolveLazyUnifiedSectionAtRow(
+        displayRow,
+        focusedFile,
+      );
+      if (!resolved) {
         output.push(" ".repeat(width));
         continue;
       }
-      const section = this.fileIndex.sections[sectionIndex]!;
-      const sectionStart = this.unifiedDisplayRowBySection[sectionIndex]!;
+      const { section, sectionStart } = resolved;
       if (displayRow === sectionStart) {
         output.push(this.renderFileHeaderRow(section, width));
         continue;
@@ -792,6 +804,49 @@ export class ReviewComponent {
     return output;
   }
 
+  private getUnifiedSectionRowCount(section: ReviewFileSection): number {
+    return section.endLineIndex - section.startLineIndex + 2;
+  }
+
+  private resolveLazyUnifiedSectionAtRow(
+    displayRow: number,
+    focusedFile: ReviewFileSection | undefined,
+  ): { section: ReviewFileSection; sectionStart: number } | undefined {
+    if (this.focusedFilePath) {
+      return focusedFile &&
+        displayRow >= 0 &&
+        displayRow < this.getUnifiedSectionRowCount(focusedFile)
+        ? { section: focusedFile, sectionStart: 0 }
+        : undefined;
+    }
+    const sectionIndex = this.getUnifiedSectionIndexAt(displayRow);
+    return sectionIndex == null
+      ? undefined
+      : {
+          section: this.fileIndex.sections[sectionIndex]!,
+          sectionStart: this.unifiedDisplayRowBySection[sectionIndex]!,
+        };
+  }
+
+  private resolveLazyUnifiedSectionForLine(
+    lineIndex: number,
+  ): { section: ReviewFileSection; sectionStart: number } | undefined {
+    if (this.focusedFilePath) {
+      const section = this.getFocusedFileSection();
+      return section &&
+        lineIndex >= section.startLineIndex &&
+        lineIndex <= section.endLineIndex
+        ? { section, sectionStart: 0 }
+        : undefined;
+    }
+    const sectionIndex = this.fileIndex.sectionIndexByLine[lineIndex];
+    if (sectionIndex == null || sectionIndex < 0) return undefined;
+    return {
+      section: this.fileIndex.sections[sectionIndex]!,
+      sectionStart: this.unifiedDisplayRowBySection[sectionIndex]!,
+    };
+  }
+
   private getUnifiedSectionIndexAt(displayRow: number): number | undefined {
     let low = 0;
     let high = this.unifiedDisplayRowBySection.length - 1;
@@ -799,7 +854,7 @@ export class ReviewComponent {
       const middle = Math.floor((low + high) / 2);
       const start = this.unifiedDisplayRowBySection[middle]!;
       const section = this.fileIndex.sections[middle]!;
-      const end = start + section.endLineIndex - section.startLineIndex + 1;
+      const end = start + this.getUnifiedSectionRowCount(section) - 1;
       if (displayRow < start) {
         high = middle - 1;
       } else if (displayRow > end) {
@@ -822,11 +877,8 @@ export class ReviewComponent {
       this.annotatedRowsLineWrapEnabled === this.lineWrapEnabled &&
       this.annotatedRowsInlineAnnotationsVisible ===
         this.inlineAnnotationsVisible &&
-      this.visibleExplanationKeys.size ===
-        this.annotatedRowsVisibleExplanationCount &&
-      this.visibleExplanationKeys.size === 0 &&
-      !this.askInputMode &&
-      !this.askScope &&
+      this.annotatedRowsExplanationRevision ===
+        this.explanationController.getRevision() &&
       this.annotatedRowsFocusedFilePath === this.focusedFilePath
     ) {
       return this.annotatedRows;
@@ -851,8 +903,8 @@ export class ReviewComponent {
     this.annotatedRowsMode = this.diffRenderMode;
     this.annotatedRowsLineWrapEnabled = this.lineWrapEnabled;
     this.annotatedRowsInlineAnnotationsVisible = this.inlineAnnotationsVisible;
-    this.annotatedRowsVisibleExplanationCount =
-      this.visibleExplanationKeys.size;
+    this.annotatedRowsExplanationRevision =
+      this.explanationController.getRevision();
     this.annotatedRowsFocusedFilePath = this.focusedFilePath;
     this.annotatedRowByLineIndex = rowByLineIndex;
     return rows;
@@ -898,20 +950,11 @@ export class ReviewComponent {
     rowByLineIndex: number[],
     width: number,
   ): void {
-    const splitRows = this.getSplitDiffRows();
     for (const file of this.getVisibleFileSections()) {
       rows.push({ kind: "file-header", file });
-      for (
-        let splitRowIndex = 0;
-        splitRowIndex < splitRows.length;
-        splitRowIndex++
-      ) {
-        const splitRow = splitRows[splitRowIndex]!;
-        const lineIndexes = this.getLineIndexesForSplitRow(splitRow).filter(
-          (lineIndex) =>
-            lineIndex >= file.startLineIndex && lineIndex <= file.endLineIndex,
-        );
-        if (lineIndexes.length === 0) continue;
+      const splitRows = this.getSectionSplitRows(file);
+      for (const splitRow of splitRows) {
+        const lineIndexes = this.getLineIndexesForSplitRow(splitRow);
         for (const lineIndex of lineIndexes) {
           rowByLineIndex[lineIndex] = rows.length;
         }
@@ -922,7 +965,7 @@ export class ReviewComponent {
           segmentIndex < segmentCount;
           segmentIndex++
         ) {
-          rows.push({ kind: "split", splitRowIndex, segmentIndex });
+          rows.push({ kind: "split", splitRow, segmentIndex });
         }
         if (!this.inlineAnnotationsVisible) continue;
 
@@ -1438,14 +1481,11 @@ export class ReviewComponent {
     );
   }
 
-  private renderSplitDiffRowAt(
-    splitRowIndex: number,
+  private renderSplitDiffRow(
+    splitRow: SplitDiffRow,
     segmentIndex: number,
     width: number,
   ): string {
-    const splitRow = this.getSplitDiffRows()[splitRowIndex];
-    if (!splitRow) return " ".repeat(width);
-
     if (splitRow.kind === "full") {
       return this.renderDiffLine(
         splitRow.cell.line,
@@ -1794,6 +1834,14 @@ export class ReviewComponent {
       this.visibleExplanationKeys.add(scope.key);
       this.explanationAnchorByScope.set(scope.key, this.selected);
       this.ensureCurrentExplanation();
+      if (this.explanationController.isAvailable) {
+        for (const key of this.visibleExplanationKeys) {
+          if (!this.explanationController.explanations.has(key)) {
+            this.visibleExplanationKeys.delete(key);
+            this.explanationAnchorByScope.delete(key);
+          }
+        }
+      }
     }
 
     this.invalidateAnnotatedRows();
@@ -2022,27 +2070,31 @@ export class ReviewComponent {
     this.tui.requestRender();
   }
 
-  private getSplitDiffRows(): SplitDiffRow[] {
-    if (this.splitRows) return this.splitRows;
+  private getSectionSplitRows(section: ReviewFileSection): SplitDiffRow[] {
+    const cached = this.splitRowsBySection.get(section.startLineIndex);
+    if (cached) return cached;
 
-    const { rows } = buildSplitDiffRows(this.lines);
-    this.splitRows = rows;
+    const rows = buildSplitDiffRows(
+      this.lines,
+      section.startLineIndex,
+      section.endLineIndex,
+    );
+    this.splitRowsBySection.set(section.startLineIndex, rows);
     return rows;
   }
 
   private getSelectedDisplayRow(width: number): number {
     if (this.canRenderLazyUnifiedRows()) {
-      const sectionIndex = this.fileIndex.sectionIndexByLine[this.selected];
-      if (sectionIndex != null && sectionIndex >= 0) {
-        const section = this.fileIndex.sections[sectionIndex]!;
-        return (
-          this.unifiedDisplayRowBySection[sectionIndex]! +
-          this.selected -
-          section.startLineIndex +
-          1
-        );
-      }
-      return 0;
+      const resolved = this.resolveLazyUnifiedSectionForLine(this.selected);
+      return resolved
+        ? Math.max(
+            0,
+            resolved.sectionStart +
+              this.selected -
+              resolved.section.startLineIndex +
+              1,
+          )
+        : 0;
     }
     this.getAnnotatedRows(width);
     return this.annotatedRowByLineIndex?.[this.selected] ?? 0;
@@ -2050,14 +2102,15 @@ export class ReviewComponent {
 
   private getDisplayRowCount(width: number): number {
     if (this.canRenderLazyUnifiedRows()) {
+      if (this.focusedFilePath) {
+        const focusedFile = this.getFocusedFileSection();
+        return focusedFile ? this.getUnifiedSectionRowCount(focusedFile) : 0;
+      }
       const lastSection = this.fileIndex.sections.length - 1;
       if (lastSection < 0) return 0;
-      const section = this.fileIndex.sections[lastSection]!;
       return (
         this.unifiedDisplayRowBySection[lastSection]! +
-        section.endLineIndex -
-        section.startLineIndex +
-        2
+        this.getUnifiedSectionRowCount(this.fileIndex.sections[lastSection]!)
       );
     }
     return this.getAnnotatedRows(width).length;

@@ -133,6 +133,7 @@ export class ExplanationController {
   private askRequestId = 0;
   private loadingFrame = 0;
   private loadingTimer?: ReturnType<typeof setInterval>;
+  private revision = 0;
 
   constructor(
     private readonly tui: ReviewTui,
@@ -168,6 +169,10 @@ export class ExplanationController {
     return LOADING_FRAMES[this.loadingFrame % LOADING_FRAMES.length] ?? "⠋";
   }
 
+  getRevision(): number {
+    return this.revision;
+  }
+
   ask(scope: ExplanationScope, question: string): void {
     if (!this.explainer) return;
     this.askAbortController?.abort();
@@ -175,8 +180,7 @@ export class ExplanationController {
     this.askAbortController = controller;
     const requestId = ++this.askRequestId;
     let text = "";
-    this.askState = { status: "loading", text };
-    this.onAskChanged?.(this.askState);
+    this.setAskState({ status: "loading", text });
     this.startLoadingTimer();
 
     void this.explainer
@@ -185,27 +189,24 @@ export class ExplanationController {
         onDelta: (delta) => {
           if (requestId !== this.askRequestId) return;
           text += delta;
-          this.askState = { status: "loading", text };
-          this.onAskChanged?.(this.askState);
+          this.setAskState({ status: "loading", text });
           this.tui.requestRender();
         },
       })
       .then((finalText) => {
         if (requestId !== this.askRequestId) return;
-        this.askState = {
+        this.setAskState({
           status: "ready",
           text: finalText.trim() || text.trim() || "No answer returned.",
-        };
-        this.onAskChanged?.(this.askState);
+        });
       })
       .catch((error) => {
         if (requestId !== this.askRequestId) return;
         if (controller.signal.aborted) return;
-        this.askState = {
+        this.setAskState({
           status: "error",
           message: error instanceof Error ? error.message : String(error),
-        };
-        this.onAskChanged?.(this.askState);
+        });
       })
       .finally(() => {
         if (requestId !== this.askRequestId) return;
@@ -221,10 +222,11 @@ export class ExplanationController {
   }
 
   clearAsk(): void {
+    this.askRequestId++;
     this.askAbortController?.abort();
     this.askAbortController = undefined;
-    this.askState = undefined;
-    this.onAskChanged?.(undefined);
+    this.setAskState(undefined);
+    this.stopLoadingTimerIfIdle();
   }
 
   ensure(scope: ExplanationScope | undefined): void {
@@ -232,12 +234,15 @@ export class ExplanationController {
     if (this.explanations.has(scope.key)) return;
 
     this.abortController?.abort();
+    for (const [key, state] of this.explanations) {
+      if (state.status === "loading") this.explanations.delete(key);
+    }
     const controller = new AbortController();
     this.abortController = controller;
     const requestId = ++this.requestId;
     let text = "";
 
-    this.explanations.set(scope.key, { status: "loading", text });
+    this.setExplanationState(scope.key, { status: "loading", text });
     this.startLoadingTimer();
 
     void this.explainer
@@ -246,13 +251,13 @@ export class ExplanationController {
         onDelta: (delta) => {
           if (requestId !== this.requestId) return;
           text += delta;
-          this.explanations.set(scope.key, { status: "loading", text });
+          this.setExplanationState(scope.key, { status: "loading", text });
           this.tui.requestRender();
         },
       })
       .then((finalText) => {
         if (requestId !== this.requestId) return;
-        this.explanations.set(scope.key, {
+        this.setExplanationState(scope.key, {
           status: "ready",
           text: finalText.trim() || text.trim() || "No explanation returned.",
         });
@@ -261,7 +266,7 @@ export class ExplanationController {
       .catch((error) => {
         if (requestId !== this.requestId) return;
         if (controller.signal.aborted) return;
-        this.explanations.set(scope.key, {
+        this.setExplanationState(scope.key, {
           status: "error",
           message: error instanceof Error ? error.message : String(error),
         });
@@ -275,7 +280,22 @@ export class ExplanationController {
     this.tui.requestRender();
   }
 
+  private setAskState(next: ExplanationState | undefined): void {
+    if (next !== undefined || this.askState !== undefined) {
+      this.askState = next;
+      this.revision++;
+    }
+    this.onAskChanged?.(next);
+  }
+
+  private setExplanationState(key: string, next: ExplanationState): void {
+    this.explanations.set(key, next);
+    this.revision++;
+  }
+
   dispose(): void {
+    this.requestId++;
+    this.askRequestId++;
     this.abortController?.abort();
     this.askAbortController?.abort();
     this.stopLoadingTimer();
@@ -297,6 +317,7 @@ export class ExplanationController {
     if (this.loadingTimer) return;
     this.loadingTimer = setInterval(() => {
       this.loadingFrame++;
+      this.revision++;
       this.tui.requestRender();
     }, 120);
   }

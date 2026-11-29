@@ -17,7 +17,7 @@ describe("buildSplitDiffRows", () => {
       line("c", "context"),
     ];
 
-    const { rows, rowByLineIndex } = buildSplitDiffRows(lines);
+    const rows = buildSplitDiffRows(lines);
 
     assert.equal(rows.length, 4);
     assert.deepEqual(rows[0], {
@@ -49,16 +49,11 @@ describe("buildSplitDiffRows", () => {
       rows[3]?.kind === "split" ? rows[3].right?.index : undefined,
       4,
     );
-    assert.equal(rowByLineIndex[0], 0);
-    assert.equal(rowByLineIndex[1], 1);
-    assert.equal(rowByLineIndex[2], 2);
-    assert.equal(rowByLineIndex[3], 1);
-    assert.equal(rowByLineIndex[4], 3);
   });
 
   it("keeps unpaired additions on the right side", () => {
     const lines = [line("a1", "add"), line("a2", "add")];
-    const { rows } = buildSplitDiffRows(lines);
+    const rows = buildSplitDiffRows(lines);
 
     assert.equal(rows.length, 2);
     assert.equal(
@@ -72,6 +67,32 @@ describe("buildSplitDiffRows", () => {
     assert.equal(
       rows[1]?.kind === "split" ? rows[1].right?.index : undefined,
       1,
+    );
+  });
+
+  it("builds split rows for a bounded line range while preserving global indexes", () => {
+    const lines = [
+      line("m1", "meta"),
+      line("r1", "remove"),
+      line("m2", "meta"),
+      line("r2", "remove"),
+      line("a2", "add"),
+    ];
+
+    const rows = buildSplitDiffRows(lines, 2, 4);
+
+    assert.equal(rows.length, 2);
+    assert.deepEqual(rows[0], {
+      kind: "full",
+      cell: { line: lines[2], index: 2 },
+    });
+    assert.equal(
+      rows[1]?.kind === "split" ? rows[1].left?.index : undefined,
+      3,
+    );
+    assert.equal(
+      rows[1]?.kind === "split" ? rows[1].right?.index : undefined,
+      4,
     );
   });
 });
