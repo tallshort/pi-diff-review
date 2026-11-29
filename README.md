@@ -3,10 +3,25 @@
     <img height="96" alt="pi-diff-review" src="https://github.com/user-attachments/assets/7b97e6a2-9dc3-49f8-b932-f8a90a59bfcf" />
   </div>
   <b><i>Embedded code reviews and explanations directly within <a href="https://pi.dev">pi</a>.</i></b>
+  <p>
+    <i>Maintained fork of <a href="https://github.com/cmpadden/pi-diff-review">cmpadden/pi-diff-review</a> (<code>@tallshort/pi-diff-review</code>), tailored for focused single-file TUI reviews and large diffs.</i>
+  </p>
   <div>
     <img width="728" alt="image" src="https://github.com/user-attachments/assets/6bb72e25-369e-446b-888d-1561005c427e" />
   </div>
 </div>
+
+## Fork Enhancements
+
+Compared to upstream [`cmpadden/pi-diff-review`](https://github.com/cmpadden/pi-diff-review), this fork focuses on cleaner TUI navigation and large-diff responsiveness:
+
+- **Focused file mode by default**: Opens directly on the active file instead of a multi-file waterfall (`f` toggles all-files view, `Esc` exits directly when no search/selection/prompt is active), and supports switching files with `[` / `]` (plus Chinese full-width `【` / `】`) while keeping focus.
+- **Directory-grouped responsive sidebar**: Scales sidebar width to 25% of terminal width (min 20 columns), groups contiguous files under muted directory headers with 2-space indented filenames, left-truncates deep directory paths on `/` boundaries (`…/tail/dir/`), and uses consistent `…` truncation.
+- **Large-diff rendering & navigation performance**:
+  - Viewport-only lazy unified rendering in both focused and unfocused modes (automatically falling back when a file spans non-contiguous sections).
+  - Per-section lazy caching for side-by-side split view (`v`), avoiding full-diff scans across files.
+  - `O(1)` boundary-clamped cursor/page/selection navigation, precomputed file/explanation indexes, cached workspace comment summaries and reviewed counts, preserved syntax highlighting across file switches, and revision-tracked explanation caching.
+- **Privacy-safe benchmark suite**: Includes an anonymized performance benchmark and comparison dashboard under [`benchmark/`](./benchmark/README.md).
 
 ## Install
 
@@ -15,19 +30,19 @@ Requires pi 1.5.2 or newer within the 1.x release line.
 Install from npm:
 
 ```bash
-pi install npm:pi-diff-review
+pi install npm:@tallshort/pi-diff-review
 ```
 
 Or install directly from GitHub:
 
 ```bash
-pi install https://github.com/cmpadden/pi-diff-review
+pi install https://github.com/tallshort/pi-diff-review
 ```
 
 For local development, clone the repository and install from the local path:
 
 ```bash
-git clone https://github.com/cmpadden/pi-diff-review
+git clone https://github.com/tallshort/pi-diff-review
 pi install ./pi-diff-review
 ```
 

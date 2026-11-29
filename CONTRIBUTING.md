@@ -39,7 +39,7 @@ Configure npm Trusted Publishing for this package instead of using a long-lived 
 2. Go to package settings / publishing access.
 3. Add a trusted publisher for GitHub Actions.
 4. Use this repository and workflow:
-   - Repository: `cmpadden/pi-diff-review`
+   - Repository: `tallshort/pi-diff-review`
    - Workflow: `release.yml`
 
 No `NPM_TOKEN` repository secret is required.
