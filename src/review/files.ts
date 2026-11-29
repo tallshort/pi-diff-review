@@ -15,6 +15,47 @@ export type ReviewFileIndex = {
   sectionIndexByLine: number[];
 };
 
+export type ReviewFileSidebarRow =
+  | { kind: "dir"; dirPath: string }
+  | { kind: "file"; file: ReviewFileSection; label: string };
+
+export type ReviewFileSidebarModel = {
+  rows: ReviewFileSidebarRow[];
+  rowIndexBySectionIndex: number[];
+};
+
+export function buildReviewFileSidebar(
+  sections: ReviewFileSection[],
+): ReviewFileSidebarModel {
+  const rows: ReviewFileSidebarRow[] = [];
+  const rowIndexBySectionIndex: number[] = [];
+  let lastDirPath = "";
+
+  for (const file of sections) {
+    const normalized = file.filePath.replaceAll("\\", "/");
+    const lastSlash = normalized.lastIndexOf("/");
+    const hasParentDir = lastSlash >= 0 && lastSlash < normalized.length - 1;
+    const dirPath = hasParentDir ? normalized.slice(0, lastSlash + 1) : "";
+    const fileName = hasParentDir
+      ? normalized.slice(lastSlash + 1)
+      : file.filePath;
+
+    if (dirPath && dirPath !== lastDirPath) {
+      rows.push({ kind: "dir", dirPath });
+    }
+    lastDirPath = dirPath;
+
+    rowIndexBySectionIndex.push(rows.length);
+    rows.push({
+      kind: "file",
+      file,
+      label: dirPath ? `  ${fileName}` : fileName,
+    });
+  }
+
+  return { rows, rowIndexBySectionIndex };
+}
+
 export function buildReviewFileIndex(lines: ReviewLine[]): ReviewFileIndex {
   const sections: ReviewFileSection[] = [];
   const sectionIndexByLine: number[] = Array.from(

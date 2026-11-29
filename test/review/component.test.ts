@@ -692,7 +692,7 @@ describe("ReviewComponent", () => {
     assert.equal((component as any).getFileSidebarWidth(200), 50);
   });
 
-  it("renders more of long paths in a wider file sidebar", () => {
+  it("groups long paths by directory so filenames stay visible in narrow and wide sidebars", () => {
     const longPath = `src/${"nested/".repeat(12)}file.ts`;
     const lines = buildMultiFileLines().map((line) => ({
       ...line,
@@ -700,12 +700,28 @@ describe("ReviewComponent", () => {
     }));
     const component = createComponent(lines);
 
-    const sidebar = (component as any).renderFileSidebar(60, 2).join("\n");
+    const narrowSidebar = (component as any)
+      .renderFileSidebar(24, 2)
+      .join("\n");
+    assert.match(narrowSidebar, /^…\/nested\/nested\/nested\/\s*$/m);
+    assert.match(narrowSidebar, /^  file\.ts\s+\+0 -0$/m);
 
+    const wideSidebar = (component as any).renderFileSidebar(60, 2).join("\n");
     assert.match(
-      sidebar,
-      /src\/nested\/nested\/nested\/nested\/nested\/nested\//,
+      wideSidebar,
+      /^…\/nested\/nested\/nested\/nested\/nested\/nested\/nested\/nested\/\s*$/m,
     );
+    assert.match(wideSidebar, /^  file\.ts\s+\+0 -0$/m);
+
+    const longNameLines = buildMultiFileLines().map((line) => ({
+      ...line,
+      filePath: "src/very-long-component-filename.tsx",
+    }));
+    const longNameSidebar = (createComponent(longNameLines) as any)
+      .renderFileSidebar(24, 2)
+      .join("\n");
+    assert.match(longNameSidebar, /^  very-long-compo.*….* \+0 -0$/m);
+    assert.doesNotMatch(longNameSidebar, /\.\.\./);
   });
 
   it("renders a toggleable file sidebar with the current file highlighted", () => {
@@ -718,14 +734,15 @@ describe("ReviewComponent", () => {
 
     (component as any).selected = 2;
     let output = component.render(100).join("\n");
-    assert.match(output, /src\/a\.ts/);
-    assert.match(output, /src\/b\.ts/);
+    assert.match(output, /^src\//m);
+    assert.match(output, /<bg:selectedBg>  a\.ts\s+\+0 -0<\/bg:selectedBg>/);
+    assert.match(output, /^  b\.ts\s+\+0 -0/m);
     assert.doesNotMatch(output, /Files/);
     assert.match(output, /<bg:selectedBg> src\/a\.ts  \+0 -0/);
 
     component.handleInput("]");
     output = component.render(100).join("\n");
-    assert.match(output, /<bg:selectedBg>.*src\/b\.ts.*<\/bg:selectedBg>/);
+    assert.match(output, /<bg:selectedBg>  b\.ts\s+\+0 -0<\/bg:selectedBg>/);
   });
 
   it("toggles line wrap for long diff lines", () => {

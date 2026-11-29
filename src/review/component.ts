@@ -29,8 +29,16 @@ import {
 import { formatCommentLocation, formatLocation } from "./prompt.ts";
 import { ReviewNavigationState, type NavigationBounds } from "./navigation.ts";
 import { ReviewSearchState } from "./search.ts";
-import { buildReviewFileIndex, type ReviewFileSection } from "./files.ts";
-import { padToWidth, lineNumberCell } from "../render/utils.ts";
+import {
+  buildReviewFileIndex,
+  buildReviewFileSidebar,
+  type ReviewFileSection,
+} from "./files.ts";
+import {
+  padToWidth,
+  lineNumberCell,
+  truncatePathLeftToWidth,
+} from "../render/utils.ts";
 import { buildSplitDiffRows } from "../diff/split.ts";
 import {
   areAllChangedLinesReviewed,
@@ -113,6 +121,7 @@ export class ReviewComponent {
   private editor: Editor;
   private splitRows?: SplitDiffRow[];
   private readonly fileIndex: ReturnType<typeof buildReviewFileIndex>;
+  private readonly fileSidebar: ReturnType<typeof buildReviewFileSidebar>;
   private focusedFilePath?: string;
   private lineIndexById = new Map<string, number>();
   private commentLineKeys = new Map<number, string[]>();
@@ -159,6 +168,7 @@ export class ReviewComponent {
     this.lines.forEach((line, index) => this.lineIndexById.set(line.id, index));
     this.explanationScopes = buildExplanationScopeIndex(this.lines);
     this.fileIndex = buildReviewFileIndex(this.lines);
+    this.fileSidebar = buildReviewFileSidebar(this.fileIndex.sections);
     this.reviewedOverlayCount = this.lines.filter(
       (line) => line.reviewedOverlay,
     ).length;
@@ -1241,18 +1251,20 @@ export class ReviewComponent {
   }
 
   private renderFileSidebar(width: number, height: number): string[] {
-    const files = this.fileIndex.sections;
+    const entries = this.fileSidebar.rows;
     const current = this.getCurrentFileSection()?.filePath;
-    const currentIndex = Math.max(
+    const currentSectionIndex = Math.max(
       0,
       this.fileIndex.sectionIndexByLine[this.selected] ?? 0,
     );
+    const currentRowIndex =
+      this.fileSidebar.rowIndexBySectionIndex[currentSectionIndex] ?? 0;
     const visibleHeight = Math.max(0, height);
-    const maxScrollTop = Math.max(0, files.length - visibleHeight);
+    const maxScrollTop = Math.max(0, entries.length - visibleHeight);
     const scrollTop = Math.max(
       0,
       Math.min(
-        Math.max(0, currentIndex - Math.floor(visibleHeight / 2)),
+        Math.max(0, currentRowIndex - Math.floor(visibleHeight / 2)),
         maxScrollTop,
       ),
     );
@@ -1260,21 +1272,26 @@ export class ReviewComponent {
     const rows: string[] = [];
 
     for (let row = 0; row < visibleHeight; row++) {
-      const file = files[scrollTop + row];
-      if (!file) {
+      const entry = entries[scrollTop + row];
+      if (!entry) {
         rows.push(" ".repeat(width));
         continue;
       }
+      if (entry.kind === "dir") {
+        const dirLabel = truncatePathLeftToWidth(entry.dirPath, width);
+        rows.push(padToWidth(this.theme.fg("muted", dirLabel), width));
+        continue;
+      }
+      const file = entry.file;
       const selected = file.filePath === current;
       const focused = file.filePath === this.focusedFilePath;
-      const label = file.filePath;
       const countSuffix = focused ? " *" : "";
       const added = this.theme.fg("toolDiffAdded", `+${file.additions}`);
       const removed = this.theme.fg("toolDiffRemoved", `-${file.deletions}`);
       const counts = `${added} ${removed}${countSuffix}`;
       const rightWidth = visibleWidth(counts);
       const leftWidth = Math.max(0, width - rightWidth - 1);
-      const line = `${padToWidth(truncateToWidth(label, leftWidth), leftWidth)} ${counts}`;
+      const line = `${padToWidth(truncateToWidth(entry.label, leftWidth, "…"), leftWidth)} ${counts}`;
       const padded = padToWidth(truncateToWidth(line, width), width);
       rows.push(selected ? this.theme.bg("selectedBg", padded) : padded);
     }
