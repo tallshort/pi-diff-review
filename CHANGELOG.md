@@ -2,9 +2,18 @@
 
 ## Unreleased
 
-### Compatibility
+Targeting `@tallshort/pi-diff-review` `0.2.0` (synced with upstream `v0.1.30`).
 
-- Require `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` 0.81.0 or newer.
+### Compatibility & Packaging
+
+- Rename the package to `@tallshort/pi-diff-review` (fork of `cmpadden/pi-diff-review`), update repository/release links to `tallshort/pi-diff-review`, and document fork enhancements in `README.md`.
+- Require `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` `1.5.2` or newer (within the `1.x` release line), synced from upstream `v0.1.30`.
+
+### Features & UX
+
+- Default to focused single-file mode on open (`f` toggles all-files view, `Esc` exits directly when no prompt/search/selection is active, and initial selection moves inside the first file section even with leading non-file lines).
+- Support jumping between files with `[` / `]` (and Chinese full-width `【` / `】`) while staying in focused file mode.
+- Make the left file sidebar responsive (25% of terminal width, minimum 20 columns), group contiguous files under muted directory headers with 2-space indented filenames, left-truncate long directory headers on `/` boundaries (`…/tail/dir/`), and use consistent `…` ellipsis for long filenames.
 
 ### Performance
 
@@ -12,12 +21,14 @@ The completed optimizations below are ordered by impact on large diffs. Anonymiz
 
 #### High expected impact
 
-- Render only the visible viewport during the initial unified view instead of eagerly building annotated rows for the entire diff. Precomputed section display offsets keep scrolling and row lookup efficient.
+- Render only the visible viewport in unified mode—both unfocused and default focused single-file views—instead of eagerly building annotated rows for the entire diff (automatically falling back when a focused file spans non-contiguous sections). Precomputed section display offsets keep scrolling and row lookup efficient.
+- Build and cache side-by-side split rows lazily per file section (`v`), eliminating full-diff `O(files × lines)` scans and unused line-index allocations.
 - Cache the reviewed-overlay line count so rendering the review header no longer scans the entire diff on every frame. Marking or unmarking a hunk updates the count incrementally.
 - Constrain focused-file movement directly with the file section boundaries instead of rebuilding and searching a visible-line index array on each navigation input. Cache annotated rows per focused file so unchanged rows can be reused.
 
 #### Medium expected impact
 
+- Track an incrementing revision on `ExplanationController` so `getAnnotatedRows()` stays cached while navigating with an explanation or ask pane open, while still invalidating on streaming deltas, completion/error, spinner ticks, and cleaning up superseded loading requests and idle timers.
 - Use direct line bounds for unfocused movement, page movement, selection extension, and start/end jumps instead of allocating and scanning all visible indexes. Against the immediately previous implementation, the 42,455-line scenario improved these interactions by 20–28%.
 - Cache the workspace comment summary and recompute it only when comments change, rather than during every render.
 - Preserve syntax-highlight results across file visibility changes when no search is active, avoiding unnecessary re-highlighting during file navigation.
@@ -27,3 +38,8 @@ The completed optimizations below are ordered by impact on large diffs. Anonymiz
 #### Lower expected impact
 
 - Reuse the precomputed `sectionIndexByLine` index for current-file lookup, file jumps, and sidebar positioning instead of repeatedly scanning file sections.
+
+### Benchmarking & Maintenance
+
+- Add a privacy-safe review performance benchmark suite (`benchmark:select`, `benchmark:compare`, `benchmark:privacy`) and results dashboard under `benchmark/`.
+- Refactor high-complexity functions and simplify review state handling across `src/index.ts`, `src/diff/parser.ts`, `src/review/component.ts`, and `src/review/navigation.ts`.
