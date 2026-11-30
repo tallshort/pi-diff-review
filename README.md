@@ -19,6 +19,7 @@ Compared to upstream [`cmpadden/pi-diff-review`](https://github.com/cmpadden/pi-
 - **Untracked files & in-place reload**: Parameterless `/diff` (and pathspec-only `/diff -- @src/`) automatically includes non-ignored untracked files (`--no-untracked` to exclude, `--untracked` / `--include-untracked` to include explicitly), caps individual file patches at 4 MiB with a 30s Git command timeout, and pressing `r` reloads changes from disk without leaving the review UI.
 - **Directory-grouped responsive sidebar**: Scales sidebar width to 25% of terminal width (min 20 columns), groups contiguous files under muted directory headers with 2-space indented filenames, left-truncates deep directory paths on `/` boundaries (`…/tail/dir/`), and uses consistent `…` truncation.
 - **Large-diff rendering & navigation performance**:
+  - Lazy extension loading: registers `/diff` and `/view` synchronously at startup and defers importing the review UI, diff parser, and `@pierre/diffs` until first command invocation.
   - Viewport-only lazy unified rendering in both focused and unfocused modes (automatically falling back when a file spans non-contiguous sections).
   - Per-section lazy caching for side-by-side split view (`v`), avoiding full-diff scans across files.
   - `O(1)` boundary-clamped cursor/page/selection navigation, precomputed file/explanation indexes, cached workspace comment summaries and reviewed counts, preserved syntax highlighting across file switches, and revision-tracked explanation caching.

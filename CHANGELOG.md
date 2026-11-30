@@ -24,6 +24,7 @@ The completed optimizations below are ordered by impact on large diffs. Anonymiz
 
 #### High expected impact
 
+- Lazy-load the review UI, diff parser, and `@pierre/diffs` on first `/diff` or `/view` invocation instead of importing them eagerly when Pi loads the extension, caching the loaded module across subsequent calls and clearing failed loads so retries can recover.
 - Render only the visible viewport in unified mode—both unfocused and default focused single-file views—instead of eagerly building annotated rows for the entire diff (automatically falling back when a focused file spans non-contiguous sections). Precomputed section display offsets keep scrolling and row lookup efficient.
 - Build and cache side-by-side split rows lazily per file section (`v`), eliminating full-diff `O(files × lines)` scans and unused line-index allocations.
 - Cache the reviewed-overlay line count so rendering the review header no longer scans the entire diff on every frame. Marking or unmarking a hunk updates the count incrementally.

@@ -43,122 +43,117 @@ function getReviewScopeKey(cwd: string, args: string[]): string {
   return `${cwd}\0diff\0${JSON.stringify(args)}`;
 }
 
-export function registerDiffReviewCommand(pi: ExtensionAPI): void {
-  pi.registerCommand("diff", {
-    description: "Review a git diff in a custom TUI (/diff [git diff args])",
-    handler: async (args: string, ctx: ExtensionCommandContext) => {
-      let source;
-      let diffText: string;
-      try {
-        source = parseDiffSource(args);
-        diffText = getDiff(ctx.cwd, source);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        ctx.ui.notify(`Unable to read diff: ${message}`, "error");
-        return;
-      }
+export async function runDiffReviewCommand(
+  pi: ExtensionAPI,
+  args: string,
+  ctx: ExtensionCommandContext,
+): Promise<void> {
+  let source;
+  let diffText: string;
+  try {
+    source = parseDiffSource(args);
+    diffText = getDiff(ctx.cwd, source);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    ctx.ui.notify(`Unable to read diff: ${message}`, "error");
+    return;
+  }
 
-      if (!diffText.trim()) {
-        ctx.ui.notify(`No changes to review for ${source.label}.`, "info");
-        return;
-      }
+  if (!diffText.trim()) {
+    ctx.ui.notify(`No changes to review for ${source.label}.`, "info");
+    return;
+  }
 
-      const turnBasedScopeKey = source.turnBased
-        ? getReviewScopeKey(ctx.cwd, source.args)
-        : undefined;
-      const loadDiffSnapshot = (text: string) => {
-        const lines = text.trim() ? parseDiff(text) : [];
-        let marked: number | undefined;
-        if (turnBasedScopeKey && lines.length > 0) {
-          const previousLines = getLastReviewSnapshot(ctx, turnBasedScopeKey);
-          if (previousLines)
-            marked = applyReviewedOverlay(lines, previousLines);
-        }
-        return {
-          lines,
-          cacheKey: getReviewCacheKey(ctx.cwd, source.label, text),
-          marked,
-        };
-      };
+  const turnBasedScopeKey = source.turnBased
+    ? getReviewScopeKey(ctx.cwd, source.args)
+    : undefined;
+  const loadDiffSnapshot = (text: string) => {
+    const lines = text.trim() ? parseDiff(text) : [];
+    let marked: number | undefined;
+    if (turnBasedScopeKey && lines.length > 0) {
+      const previousLines = getLastReviewSnapshot(ctx, turnBasedScopeKey);
+      if (previousLines) marked = applyReviewedOverlay(lines, previousLines);
+    }
+    return {
+      lines,
+      cacheKey: getReviewCacheKey(ctx.cwd, source.label, text),
+      marked,
+    };
+  };
 
-      const initial = loadDiffSnapshot(diffText);
-      if (turnBasedScopeKey) {
-        if (initial.marked != null) {
-          ctx.ui.notify(
-            `Marked ${initial.marked} reviewed line${initial.marked === 1 ? "" : "s"}.`,
-            "info",
-          );
-        } else {
-          ctx.ui.notify(
-            "No reviewed baseline found. Press M to toggle the current hunk as reviewed.",
-            "info",
-          );
-        }
-      }
-      await openReview(pi, ctx, {
-        title: source.label,
-        promptLabel: source.promptLabel,
-        cacheKey: initial.cacheKey,
-        reviewLines: initial.lines,
-        markReviewed:
-          turnBasedScopeKey == null
-            ? undefined
-            : (reviewedLines) =>
-                persistLastReviewSnapshot(pi, turnBasedScopeKey, reviewedLines),
-        reload: () => loadDiffSnapshot(getDiff(ctx.cwd, source)),
-        buildPrompt: (comments) =>
-          buildReviewPrompt(comments, source.promptLabel),
-      });
-    },
+  const initial = loadDiffSnapshot(diffText);
+  if (turnBasedScopeKey) {
+    if (initial.marked != null) {
+      ctx.ui.notify(
+        `Marked ${initial.marked} reviewed line${initial.marked === 1 ? "" : "s"}.`,
+        "info",
+      );
+    } else {
+      ctx.ui.notify(
+        "No reviewed baseline found. Press M to toggle the current hunk as reviewed.",
+        "info",
+      );
+    }
+  }
+  await openReview(pi, ctx, {
+    title: source.label,
+    promptLabel: source.promptLabel,
+    cacheKey: initial.cacheKey,
+    reviewLines: initial.lines,
+    markReviewed:
+      turnBasedScopeKey == null
+        ? undefined
+        : (reviewedLines) =>
+            persistLastReviewSnapshot(pi, turnBasedScopeKey, reviewedLines),
+    reload: () => loadDiffSnapshot(getDiff(ctx.cwd, source)),
+    buildPrompt: (comments) => buildReviewPrompt(comments, source.promptLabel),
   });
 }
 
-export function registerViewCommand(pi: ExtensionAPI): void {
-  pi.registerCommand("view", {
-    description:
-      "Review one or more files or folders in a custom TUI (/view <paths...>)",
-    handler: async (args: string, ctx: ExtensionCommandContext) => {
-      let source;
-      let files: string[];
-      try {
-        source = parseViewSource(args);
-        files = resolveViewFiles(ctx.cwd, source);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        ctx.ui.notify(`Unable to open view: ${message}`, "error");
-        return;
-      }
+export async function runViewCommand(
+  pi: ExtensionAPI,
+  args: string,
+  ctx: ExtensionCommandContext,
+): Promise<void> {
+  let source;
+  let files: string[];
+  try {
+    source = parseViewSource(args);
+    files = resolveViewFiles(ctx.cwd, source);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    ctx.ui.notify(`Unable to open view: ${message}`, "error");
+    return;
+  }
 
-      if (files.length === 0) {
-        ctx.ui.notify(
-          "No viewable text files matched the requested paths.",
-          "info",
-        );
-        return;
-      }
+  if (files.length === 0) {
+    ctx.ui.notify(
+      "No viewable text files matched the requested paths.",
+      "info",
+    );
+    return;
+  }
 
-      const workspaceStore = new WorkspaceCommentStore(ctx.cwd);
-      const buildViewSnapshot = (viewFiles: string[]) => {
-        const lines = parseViewFiles(workspaceStore.rootPath, viewFiles);
-        const contentKey = lines.map((line) => line.text).join("\n");
-        return {
-          lines,
-          cacheKey: getReviewCacheKey(ctx.cwd, source.label, contentKey),
-        };
-      };
-      const initial = buildViewSnapshot(files);
+  const workspaceStore = new WorkspaceCommentStore(ctx.cwd);
+  const buildViewSnapshot = (viewFiles: string[]) => {
+    const lines = parseViewFiles(workspaceStore.rootPath, viewFiles);
+    const contentKey = lines.map((line) => line.text).join("\n");
+    return {
+      lines,
+      cacheKey: getReviewCacheKey(ctx.cwd, source.label, contentKey),
+    };
+  };
+  const initial = buildViewSnapshot(files);
 
-      await openReview(pi, ctx, {
-        title: source.label,
-        promptLabel: source.promptLabel,
-        cacheKey: initial.cacheKey,
-        reviewLines: initial.lines,
-        workspaceStore,
-        reload: () => buildViewSnapshot(resolveViewFiles(ctx.cwd, source)),
-        buildPrompt: (comments) =>
-          buildViewReviewPrompt(comments, source.promptLabel),
-      });
-    },
+  await openReview(pi, ctx, {
+    title: source.label,
+    promptLabel: source.promptLabel,
+    cacheKey: initial.cacheKey,
+    reviewLines: initial.lines,
+    workspaceStore,
+    reload: () => buildViewSnapshot(resolveViewFiles(ctx.cwd, source)),
+    buildPrompt: (comments) =>
+      buildViewReviewPrompt(comments, source.promptLabel),
   });
 }
 
