@@ -8,7 +8,9 @@ import {
 import type { DiffExplainer } from "../../src/explanation/explainer.ts";
 import type {
   PersistedAsk,
+  ReviewComment,
   ReviewLine,
+  ReviewReloadResult,
   ReviewTheme,
   ReviewTui,
 } from "../../src/review/types.ts";
@@ -92,6 +94,9 @@ function createComponent(
     ) => void;
     theme?: ReviewTheme;
     onMarkReviewed?: (reviewedLines: ReviewLine[]) => void;
+    onReload?: (
+      currentComments: Map<string, ReviewComment>,
+    ) => ReviewReloadResult | undefined;
     renderRequests?: boolean[];
   } = {},
 ): ReviewComponent {
@@ -121,6 +126,7 @@ function createComponent(
     options.onAskChanged,
     undefined,
     options.onMarkReviewed,
+    options.onReload,
   );
 }
 
@@ -949,5 +955,55 @@ describe("ReviewComponent", () => {
 
     component.handleInput("q");
     assert.deepEqual(result, { action: "cancel" });
+  });
+
+  it("reloads diff lines in place on r while preserving focused file and line", () => {
+    let reloadCount = 0;
+    const component = createComponent(buildMultiFileLines(), {
+      onReload: (currentComments) => {
+        reloadCount++;
+        const nextLines = buildMultiFileLines().map((line) =>
+          line.id === "b-line" ? { ...line, text: " beta updated" } : line,
+        );
+        return { lines: nextLines, comments: new Map(currentComments) };
+      },
+    });
+
+    component.handleInput("]");
+    component.handleInput("v");
+    component.handleInput("w");
+    assert.equal((component as any).focusedFilePath, "src/b.ts");
+
+    component.handleInput("r");
+    assert.equal(reloadCount, 1);
+    assert.equal((component as any).focusedFilePath, "src/b.ts");
+    assert.equal((component as any).navigation.diffRenderMode, "split");
+    assert.equal((component as any).navigation.lineWrapEnabled, true);
+    const output = component.render(100).join("\n");
+    assert.match(output, /beta updated/);
+    assert.doesNotMatch(output, /alpha/);
+  });
+
+  it("preserves focus mode across empty reloads and clears stale explanations", () => {
+    let empty = true;
+    const component = createComponent(buildMultiFileLines(), {
+      explainer: {
+        explain: () => Promise.resolve("cached summary"),
+      },
+      onReload: () => ({
+        lines: empty ? [] : buildMultiFileLines(),
+        comments: new Map(),
+      }),
+    });
+
+    component.handleInput("?");
+    component.handleInput("r");
+    assert.equal((component as any).focusedFilePath, undefined);
+    assert.equal((component as any).explanationController.explanations.size, 0);
+
+    empty = false;
+    component.handleInput("r");
+    assert.equal((component as any).focusedFilePath, "src/a.ts");
+    component.dispose();
   });
 });

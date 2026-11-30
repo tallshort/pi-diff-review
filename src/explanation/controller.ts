@@ -293,6 +293,17 @@ export class ExplanationController {
     this.revision++;
   }
 
+  clearExplanations(): void {
+    this.requestId++;
+    this.abortController?.abort();
+    this.abortController = undefined;
+    if (this.explanations.size > 0) {
+      this.explanations.clear();
+      this.revision++;
+    }
+    this.stopLoadingTimerIfIdle();
+  }
+
   dispose(): void {
     this.requestId++;
     this.askRequestId++;

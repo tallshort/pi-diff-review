@@ -16,6 +16,7 @@
 Compared to upstream [`cmpadden/pi-diff-review`](https://github.com/cmpadden/pi-diff-review), this fork focuses on cleaner TUI navigation and large-diff responsiveness:
 
 - **Focused file mode by default**: Opens directly on the active file instead of a multi-file waterfall (`f` toggles all-files view, `Esc` exits directly when no search/selection/prompt is active), and supports switching files with `[` / `]` (plus Chinese full-width `【` / `】`) while keeping focus.
+- **Untracked files & in-place reload**: Parameterless `/diff` (and pathspec-only `/diff -- @src/`) automatically includes non-ignored untracked files (`--no-untracked` to exclude, `--untracked` / `--include-untracked` to include explicitly), and pressing `r` reloads changes from disk without leaving the review UI.
 - **Directory-grouped responsive sidebar**: Scales sidebar width to 25% of terminal width (min 20 columns), groups contiguous files under muted directory headers with 2-space indented filenames, left-truncates deep directory paths on `/` boundaries (`…/tail/dir/`), and uses consistent `…` truncation.
 - **Large-diff rendering & navigation performance**:
   - Viewport-only lazy unified rendering in both focused and unfocused modes (automatically falling back when a file spans non-contiguous sections).
@@ -48,7 +49,7 @@ pi install ./pi-diff-review
 
 ## Usage
 
-Start a review with `/diff`. By default, this reviews your current unstaged changes:
+Start a review with `/diff`. By default, this reviews your current unstaged changes plus non-ignored untracked files (`--no-untracked` to exclude them):
 
 ```text
 /diff
@@ -98,14 +99,14 @@ Open one or more files or folders with `/view`:
 
 ### Staged vs. unstaged changes
 
-- `/diff` shows unstaged working-tree changes only.
+- `/diff` shows unstaged working-tree changes plus non-ignored untracked files (pass `--no-untracked` to exclude untracked files).
 - `/diff --cached` shows staged changes only.
 - If you have both staged and unstaged edits, run both commands separately to review each set.
 - To review everything relative to a base branch, use a range such as `/diff main...HEAD`.
 
 ## Features
 
-- `/diff` reviews the current unstaged `git diff`
+- `/diff` reviews the current unstaged `git diff` plus non-ignored untracked files (`--no-untracked` to exclude, `--untracked` / `--include-untracked` to force-include)
 - `/view <files-or-folders>` reviews source files directly
 - `/diff --cached` reviews staged changes
 - `/diff main...HEAD` reviews changes on the current branch relative to `main`
@@ -121,6 +122,7 @@ Open one or more files or folders with `/view`:
 - `s` toggles inline comments/explanations
 - `v` toggles the diff between unified and side-by-side split rendering
 - `w` toggles line wrap for long diff lines
+- `r` reloads changes from disk in place
 - `?` toggles an AI-generated explanation for the current hunk
 - `/` searches visible diff text, highlights matches, and `n/N` moves between them while a search is active
 - `J/K` to extend a highlighted selection into a comment range

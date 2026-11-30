@@ -31,6 +31,11 @@ export type ReviewLine = {
 export type ReviewResult =
   { action: "submit"; comments: ReviewComment[] } | { action: "cancel" };
 
+export type ReviewReloadResult = {
+  lines: ReviewLine[];
+  comments: Map<string, ReviewComment>;
+};
+
 export type SelectionBounds = {
   start: number;
   end: number;
@@ -41,6 +46,7 @@ export type DiffSource = {
   promptLabel: string;
   args: string[];
   turnBased?: boolean;
+  includeUntracked?: boolean;
 };
 
 export type ReviewSnapshotLine = Pick<

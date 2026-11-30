@@ -51,6 +51,7 @@ import type {
   PersistedAsk,
   ReviewComment,
   ReviewLine,
+  ReviewReloadResult,
   ReviewResult,
   ReviewTheme,
   ReviewTui,
@@ -95,6 +96,7 @@ const HELP_COMMANDS = [
   ["s", "toggle inline comments and explanations"],
   ["v", "toggle unified or split rendering"],
   ["w", "toggle line wrap for long diff lines"],
+  ["r", "reload changes from disk"],
   ["?", "toggle AI explanation for current hunk"],
   ["a", "ask a question about the current hunk"],
   ["Enter", "submit comments, save edits, or jump to search result"],
@@ -106,7 +108,7 @@ export class ReviewComponent {
   private navigation: ReviewNavigationState;
   private editMode = false;
   private editingCommentKey?: string;
-  private search: ReviewSearchState;
+  private search!: ReviewSearchState;
   private helpVisible = false;
   private fileSidebarVisible = true;
 
@@ -117,12 +119,13 @@ export class ReviewComponent {
   private askScope?: ExplanationScope;
   private askAnchorIndex?: number;
   private explanationController: ExplanationController;
-  private readonly explanationScopes: ExplanationScopeIndex;
+  private explanationScopes!: ExplanationScopeIndex;
   private editor: Editor;
   private splitRowsBySection = new Map<number, SplitDiffRow[]>();
-  private readonly fileIndex: ReturnType<typeof buildReviewFileIndex>;
-  private readonly fileSidebar: ReturnType<typeof buildReviewFileSidebar>;
+  private fileIndex!: ReturnType<typeof buildReviewFileIndex>;
+  private fileSidebar!: ReturnType<typeof buildReviewFileSidebar>;
   private focusedFilePath?: string;
+  private focusModeEnabled = true;
   private lineIndexById = new Map<string, number>();
   private commentLineKeys = new Map<number, string[]>();
   private commentsRevision = 0;
@@ -139,9 +142,9 @@ export class ReviewComponent {
   private annotatedRowsExplanationRevision = -1;
   private annotatedRowByLineIndex?: number[];
   private annotatedRowsFocusedFilePath?: string;
-  private readonly unifiedDisplayRowBySection: number[];
+  private unifiedDisplayRowBySection!: number[];
   private readonly multiSectionFilePaths = new Set<string>();
-  private reviewedOverlayCount: number;
+  private reviewedOverlayCount = 0;
 
   constructor(
     private tui: ReviewTui,
@@ -160,38 +163,20 @@ export class ReviewComponent {
       comments: Map<string, ReviewComment>,
     ) => WorkspaceCommentSummary | undefined,
     private onMarkReviewed?: (reviewedLines: ReviewLine[]) => void,
+    private onReload?: (
+      currentComments: Map<string, ReviewComment>,
+    ) => ReviewReloadResult | undefined,
   ) {
     const firstCommentable = this.lines.findIndex((line) => line.commentable);
     this.navigation = new ReviewNavigationState(
       this.lines.length,
       firstCommentable >= 0 ? firstCommentable : 0,
     );
-    this.lines.forEach((line, index) => this.lineIndexById.set(line.id, index));
-    this.explanationScopes = buildExplanationScopeIndex(this.lines);
-    this.fileIndex = buildReviewFileIndex(this.lines);
-    this.fileSidebar = buildReviewFileSidebar(this.fileIndex.sections);
+    this.rebuildLineIndexes();
     this.focusedFilePath =
       this.getCurrentFileSection()?.filePath ??
       this.fileIndex.sections[0]?.filePath;
     this.ensureSelectedVisible();
-    this.reviewedOverlayCount = this.lines.filter(
-      (line) => line.reviewedOverlay,
-    ).length;
-    let displayRow = 0;
-    const seenFilePaths = new Set<string>();
-    this.unifiedDisplayRowBySection = this.fileIndex.sections.map((section) => {
-      if (seenFilePaths.has(section.filePath)) {
-        this.multiSectionFilePaths.add(section.filePath);
-      } else {
-        seenFilePaths.add(section.filePath);
-      }
-      const start = displayRow;
-      displayRow += this.getUnifiedSectionRowCount(section);
-      return start;
-    });
-    this.search = new ReviewSearchState(this.lines, (lineIndex) =>
-      this.isLineVisible(lineIndex),
-    );
 
     const restoredAsk = this.restoreCachedAsk(cachedAsk);
 
@@ -406,6 +391,9 @@ export class ReviewComponent {
         return true;
       case "w":
         this.toggleLineWrap();
+        return true;
+      case "r":
+        this.reload();
         return true;
       case "?":
         this.toggleExplanationPane();
@@ -1708,6 +1696,108 @@ export class ReviewComponent {
     this.clearAsk();
   }
 
+  private rebuildLineIndexes(): void {
+    this.lineIndexById = new Map();
+    this.lines.forEach((line, index) => this.lineIndexById.set(line.id, index));
+    this.explanationScopes = buildExplanationScopeIndex(this.lines);
+    this.fileIndex = buildReviewFileIndex(this.lines);
+    this.fileSidebar = buildReviewFileSidebar(this.fileIndex.sections);
+    this.reviewedOverlayCount = this.lines.filter(
+      (line) => line.reviewedOverlay,
+    ).length;
+    this.multiSectionFilePaths.clear();
+    let displayRow = 0;
+    const seenFilePaths = new Set<string>();
+    this.unifiedDisplayRowBySection = this.fileIndex.sections.map((section) => {
+      if (seenFilePaths.has(section.filePath)) {
+        this.multiSectionFilePaths.add(section.filePath);
+      } else {
+        seenFilePaths.add(section.filePath);
+      }
+      const start = displayRow;
+      displayRow += this.getUnifiedSectionRowCount(section);
+      return start;
+    });
+    this.search = new ReviewSearchState(this.lines, (lineIndex) =>
+      this.isLineVisible(lineIndex),
+    );
+  }
+
+  private reload(): void {
+    if (!this.onReload) return;
+    const reloaded = this.onReload(this.comments);
+    if (!reloaded) return;
+
+    const previousFilePath = this.getCurrentFileSection()?.filePath;
+    const previousLine = this.lines[this.selected];
+    const { diffRenderMode, lineWrapEnabled } = this.navigation;
+
+    if (
+      this.askScope ||
+      this.askInputMode ||
+      this.explanationController.getAskState()
+    ) {
+      this.clearAsk();
+    }
+    this.hideInlineExplanation();
+    this.explanationController.clearExplanations();
+    this.lines = reloaded.lines;
+    this.comments = reloaded.comments;
+    this.commentsRevision++;
+    this.splitRowsBySection.clear();
+    this.invalidate();
+    this.rebuildLineIndexes();
+
+    const restoredIndex = this.findRestoredLineIndex(
+      previousFilePath,
+      previousLine?.newLineNumber,
+      previousLine?.oldLineNumber,
+    );
+    this.navigation = new ReviewNavigationState(
+      this.lines.length,
+      restoredIndex,
+    );
+    this.navigation.diffRenderMode = diffRenderMode;
+    this.navigation.lineWrapEnabled = lineWrapEnabled;
+    this.focusedFilePath = this.focusModeEnabled
+      ? (this.getCurrentFileSection()?.filePath ??
+        this.fileIndex.sections[0]?.filePath)
+      : undefined;
+    this.ensureSelectedVisible();
+    this.tui.requestRender(true);
+  }
+
+  private findRestoredLineIndex(
+    previousFilePath?: string,
+    previousNewLineNumber?: number,
+    previousOldLineNumber?: number,
+  ): number {
+    if (previousFilePath) {
+      if (previousNewLineNumber != null) {
+        const index = this.lines.findIndex(
+          (line) =>
+            line.filePath === previousFilePath &&
+            line.newLineNumber === previousNewLineNumber,
+        );
+        if (index >= 0) return index;
+      }
+      if (previousOldLineNumber != null) {
+        const index = this.lines.findIndex(
+          (line) =>
+            line.filePath === previousFilePath &&
+            line.oldLineNumber === previousOldLineNumber,
+        );
+        if (index >= 0) return index;
+      }
+      const section = this.fileIndex.sections.find(
+        (candidate) => candidate.filePath === previousFilePath,
+      );
+      if (section) return section.firstCommentableLineIndex;
+    }
+    const firstCommentable = this.lines.findIndex((line) => line.commentable);
+    return firstCommentable >= 0 ? firstCommentable : 0;
+  }
+
   private startAskMode(): void {
     const scope = this.getCurrentHunkScope();
     if (!scope) return;
@@ -1784,6 +1874,7 @@ export class ReviewComponent {
     if (!current) return;
     this.focusedFilePath =
       this.focusedFilePath === current.filePath ? undefined : current.filePath;
+    this.focusModeEnabled = this.focusedFilePath != null;
     this.ensureSelectedVisible();
     this.invalidateHighlightsForVisibilityChange();
     this.invalidateAnnotatedRows();

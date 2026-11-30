@@ -72,6 +72,59 @@ export function buildCommentLineKeys(
   return commentLineKeys;
 }
 
+export function carryOverRemovedLineComments(
+  previousComments: Map<string, ReviewComment>,
+  nextLines: ReviewLine[],
+  targetComments: Map<string, ReviewComment>,
+): void {
+  const findEndpointIndex = (
+    filePath: string,
+    oldLineNumber?: number,
+    newLineNumber?: number,
+  ) =>
+    nextLines.findIndex(
+      (line) =>
+        line.commentable &&
+        line.filePath === filePath &&
+        (newLineNumber != null
+          ? line.newLineNumber === newLineNumber
+          : oldLineNumber != null &&
+            line.newLineNumber == null &&
+            line.oldLineNumber === oldLineNumber),
+    );
+
+  for (const comment of previousComments.values()) {
+    const hasRemovedEndpoint =
+      (comment.startNewLineNumber == null &&
+        comment.startOldLineNumber != null) ||
+      (comment.endNewLineNumber == null && comment.endOldLineNumber != null);
+    if (comment.global || !hasRemovedEndpoint) {
+      continue;
+    }
+    const startIndex = findEndpointIndex(
+      comment.filePath,
+      comment.startOldLineNumber,
+      comment.startNewLineNumber,
+    );
+    const endIndex = findEndpointIndex(
+      comment.filePath,
+      comment.endOldLineNumber,
+      comment.endNewLineNumber,
+    );
+    if (startIndex < 0 || endIndex < 0) continue;
+    const fromIndex = Math.min(startIndex, endIndex);
+    const toIndex = Math.max(startIndex, endIndex);
+    const rebuilt = buildCommentFromSelection(
+      nextLines,
+      { start: fromIndex, end: toIndex },
+      comment.text,
+    );
+    if (!targetComments.has(rebuilt.id)) {
+      targetComments.set(rebuilt.id, rebuilt);
+    }
+  }
+}
+
 export function formatCommentCount(count: number, adjective?: string): string {
   const qualifier = adjective ? `${adjective} ` : "";
   return `${count} ${qualifier}comment${count === 1 ? "" : "s"}`;

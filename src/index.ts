@@ -17,7 +17,11 @@ import {
   persistCachedComments,
   persistCachedExplanations,
 } from "./review/cache.ts";
-import { formatCommentCount } from "./review/comments.ts";
+import {
+  carryOverRemovedLineComments,
+  formatCommentCount,
+  GLOBAL_COMMENT_KEY,
+} from "./review/comments.ts";
 import { ReviewComponent } from "./review/component.ts";
 import { buildReviewPrompt, buildViewReviewPrompt } from "./review/prompt.ts";
 import type {
@@ -59,16 +63,29 @@ export function registerDiffReviewCommand(pi: ExtensionAPI): void {
         return;
       }
 
-      const reviewLines = parseDiff(diffText);
       const turnBasedScopeKey = source.turnBased
         ? getReviewScopeKey(ctx.cwd, source.args)
         : undefined;
+      const loadDiffSnapshot = (text: string) => {
+        const lines = text.trim() ? parseDiff(text) : [];
+        let marked: number | undefined;
+        if (turnBasedScopeKey && lines.length > 0) {
+          const previousLines = getLastReviewSnapshot(ctx, turnBasedScopeKey);
+          if (previousLines)
+            marked = applyReviewedOverlay(lines, previousLines);
+        }
+        return {
+          lines,
+          cacheKey: getReviewCacheKey(ctx.cwd, source.label, text),
+          marked,
+        };
+      };
+
+      const initial = loadDiffSnapshot(diffText);
       if (turnBasedScopeKey) {
-        const previousLines = getLastReviewSnapshot(ctx, turnBasedScopeKey);
-        if (previousLines) {
-          const marked = applyReviewedOverlay(reviewLines, previousLines);
+        if (initial.marked != null) {
           ctx.ui.notify(
-            `Marked ${marked} reviewed line${marked === 1 ? "" : "s"}.`,
+            `Marked ${initial.marked} reviewed line${initial.marked === 1 ? "" : "s"}.`,
             "info",
           );
         } else {
@@ -81,13 +98,14 @@ export function registerDiffReviewCommand(pi: ExtensionAPI): void {
       await openReview(pi, ctx, {
         title: source.label,
         promptLabel: source.promptLabel,
-        cacheKey: getReviewCacheKey(ctx.cwd, source.label, diffText),
-        reviewLines,
+        cacheKey: initial.cacheKey,
+        reviewLines: initial.lines,
         markReviewed:
           turnBasedScopeKey == null
             ? undefined
             : (reviewedLines) =>
                 persistLastReviewSnapshot(pi, turnBasedScopeKey, reviewedLines),
+        reload: () => loadDiffSnapshot(getDiff(ctx.cwd, source)),
         buildPrompt: (comments) =>
           buildReviewPrompt(comments, source.promptLabel),
       });
@@ -120,15 +138,23 @@ export function registerViewCommand(pi: ExtensionAPI): void {
       }
 
       const workspaceStore = new WorkspaceCommentStore(ctx.cwd);
-      const reviewLines = parseViewFiles(workspaceStore.rootPath, files);
-      const contentKey = reviewLines.map((line) => line.text).join("\n");
+      const buildViewSnapshot = (viewFiles: string[]) => {
+        const lines = parseViewFiles(workspaceStore.rootPath, viewFiles);
+        const contentKey = lines.map((line) => line.text).join("\n");
+        return {
+          lines,
+          cacheKey: getReviewCacheKey(ctx.cwd, source.label, contentKey),
+        };
+      };
+      const initial = buildViewSnapshot(files);
 
       await openReview(pi, ctx, {
         title: source.label,
         promptLabel: source.promptLabel,
-        cacheKey: getReviewCacheKey(ctx.cwd, source.label, contentKey),
-        reviewLines,
+        cacheKey: initial.cacheKey,
+        reviewLines: initial.lines,
         workspaceStore,
+        reload: () => buildViewSnapshot(resolveViewFiles(ctx.cwd, source)),
         buildPrompt: (comments) =>
           buildViewReviewPrompt(comments, source.promptLabel),
       });
@@ -143,6 +169,7 @@ type OpenReviewOptions = {
   reviewLines: ReviewLine[];
   buildPrompt: (comments: ReviewComment[]) => string;
   markReviewed?: (reviewedLines: ReviewLine[]) => void;
+  reload: () => { lines: ReviewLine[]; cacheKey: string };
   workspaceStore?: WorkspaceCommentStore;
 };
 
@@ -153,51 +180,88 @@ async function openReview(
 ): Promise<void> {
   const workspaceStore =
     options.workspaceStore ?? new WorkspaceCommentStore(ctx.cwd);
-  const cachedComments = getCachedComments(ctx, options.cacheKey);
-  const comments = workspaceStore.getVisibleComments(options.reviewLines);
+  let currentLines = options.reviewLines;
+  let currentCacheKey = options.cacheKey;
+  const cachedComments = getCachedComments(ctx, currentCacheKey);
+  const comments = workspaceStore.getVisibleComments(currentLines);
   for (const [id, comment] of cachedComments) comments.set(id, comment);
 
-  const explanations = getCachedExplanations(ctx, options.cacheKey);
-  const ask = getCachedAsk(ctx, options.cacheKey);
+  const explanations = getCachedExplanations(ctx, currentCacheKey);
+  const ask = getCachedAsk(ctx, currentCacheKey);
   notifyRestoredState(
     ctx,
     cachedComments.size,
     explanations.size,
     Boolean(ask),
   );
-  let workspaceSummary = workspaceStore.summarize(options.reviewLines);
+  let workspaceSummary = workspaceStore.summarize(currentLines);
   notifyWorkspaceSummary(ctx, workspaceSummary);
+
+  const handleReload = (currentComments: Map<string, ReviewComment>) => {
+    let reloaded: { lines: ReviewLine[]; cacheKey: string };
+    try {
+      reloaded = options.reload();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      ctx.ui.notify(`Unable to reload: ${message}`, "error");
+      return undefined;
+    }
+    currentLines = reloaded.lines;
+    currentCacheKey = reloaded.cacheKey;
+    const nextComments = workspaceStore.getVisibleComments(currentLines);
+    const globalComment = currentComments.get(GLOBAL_COMMENT_KEY);
+    if (globalComment) {
+      nextComments.set(GLOBAL_COMMENT_KEY, globalComment);
+    }
+    carryOverRemovedLineComments(currentComments, currentLines, nextComments);
+    persistCachedComments(pi, currentCacheKey, nextComments.values());
+    workspaceSummary = workspaceStore.summarize(currentLines);
+    ctx.ui.notify(
+      currentLines.length === 0
+        ? `Reloaded: no changes to review for ${options.title}.`
+        : "Reloaded changes from disk.",
+      "info",
+    );
+    return { lines: currentLines, comments: nextComments };
+  };
+
   const result = await ctx.ui.custom<ReviewResult>(
     (tui, theme, _keys, done) =>
       new ReviewComponent(
         tui,
         theme,
         options.title,
-        options.reviewLines,
+        currentLines,
         comments,
         done,
         new PiModelDiffExplainer(ctx),
         (updatedComments) => {
-          persistCachedComments(pi, options.cacheKey, updatedComments.values());
+          persistCachedComments(pi, currentCacheKey, updatedComments.values());
           workspaceStore.syncFromComments(
-            options.reviewLines,
+            currentLines,
             updatedComments.values(),
           );
-          workspaceSummary = workspaceStore.summarize(options.reviewLines);
+          workspaceSummary = workspaceStore.summarize(currentLines);
         },
         explanations,
         (updatedExplanations) =>
-          persistCachedExplanations(pi, options.cacheKey, updatedExplanations),
+          persistCachedExplanations(pi, currentCacheKey, updatedExplanations),
         ask,
-        (updatedAsk) => persistCachedAsk(pi, options.cacheKey, updatedAsk),
+        (updatedAsk) => persistCachedAsk(pi, currentCacheKey, updatedAsk),
         () => workspaceSummary,
         options.markReviewed
           ? (reviewedLines) => options.markReviewed?.(reviewedLines)
           : undefined,
+        handleReload,
       ),
   );
 
-  handleReviewResult(pi, ctx, options, result);
+  handleReviewResult(
+    pi,
+    ctx,
+    { ...options, cacheKey: currentCacheKey },
+    result,
+  );
 }
 
 function notifyRestoredState(

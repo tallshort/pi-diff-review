@@ -11,6 +11,8 @@ Targeting `@tallshort/pi-diff-review` `0.2.0` (synced with upstream `v0.1.30`).
 
 ### Features & UX
 
+- Include non-ignored untracked files by default in parameterless `/diff` (and pathspec-only `/diff -- ...`), with `--no-untracked` to opt out and `--untracked` / `--include-untracked` to opt in explicitly.
+- Add `r` keybinding to reload `/diff` and `/view` changes from disk in place while preserving the active focused file, line position, and persisted comments.
 - Default to focused single-file mode on open (`f` toggles all-files view, `Esc` exits directly when no prompt/search/selection is active, and initial selection moves inside the first file section even with leading non-file lines).
 - Support jumping between files with `[` / `]` (and Chinese full-width `【` / `】`) while staying in focused file mode.
 - Make the left file sidebar responsive (25% of terminal width, minimum 20 columns), group contiguous files under muted directory headers with 2-space indented filenames, left-truncate long directory headers on `/` boundaries (`…/tail/dir/`), and use consistent `…` ellipsis for long filenames.
