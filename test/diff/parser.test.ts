@@ -46,4 +46,48 @@ index 0000000..1111111
     assert.ok(metadata.every((line) => !line.commentable));
     assert.equal(lines.find((line) => line.kind === "add")?.filePath, "a.txt");
   });
+
+  it("preserves safety-limit notices in truncated sections alongside normal sections", () => {
+    const lines = parseDiff(`diff --git a/normal.ts b/normal.ts
+--- a/normal.ts
++++ b/normal.ts
+@@ -1 +1 @@
+-old
++new
+diff --git a/huge.ts b/huge.ts
+--- a/huge.ts
++++ b/huge.ts
+@@ -1,5 +1,5 @@
++first
+Diff truncated at 4 MiB safety limit.
+`);
+
+    assert.equal(
+      lines.find((line) => line.kind === "add")?.filePath,
+      "normal.ts",
+    );
+    const notice = lines.find((line) =>
+      line.text.includes("4 MiB safety limit."),
+    );
+    assert.equal(notice?.kind, "meta");
+    assert.equal(notice?.filePath, "huge.ts");
+    assert.equal(notice?.commentable, false);
+    assert.equal(new Set(lines.map((line) => line.id)).size, lines.length);
+  });
+
+  it("preserves skipped untracked safety-limit notices even with ' b/' in filenames", () => {
+    const lines = parseDiff(`diff --git a/dir b/huge.bin b/dir b/huge.bin
+new file mode 100644
+--- /dev/null
++++ b/dir b/huge.bin
+Diff skipped: untracked file (5 MiB) exceeds 4 MiB safety limit.
+`);
+
+    const notice = lines.find((line) =>
+      line.text.includes("exceeds 4 MiB safety limit."),
+    );
+    assert.ok(lines.every((line) => line.filePath === "dir b/huge.bin"));
+    assert.equal(notice?.filePath, "dir b/huge.bin");
+    assert.equal(notice?.commentable, false);
+  });
 });

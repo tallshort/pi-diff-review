@@ -5,9 +5,27 @@ import type {
   FileDiffMetadata,
   Hunk,
 } from "@pierre/diffs";
+import { DIFF_SAFETY_LIMIT_LINE_PATTERN } from "./source.ts";
 import type { ReviewLine } from "../review/types.ts";
 
 export function parseDiff(diffText: string): ReviewLine[] {
+  if (!DIFF_SAFETY_LIMIT_LINE_PATTERN.test(diffText)) {
+    return parseStandardDiffSection(diffText);
+  }
+
+  let lineIndex = 0;
+  return diffText
+    .split(/(?=^diff --git )/m)
+    .filter(Boolean)
+    .flatMap((section) =>
+      DIFF_SAFETY_LIMIT_LINE_PATTERN.test(section)
+        ? parseDiffManual(section)
+        : parseStandardDiffSection(section),
+    )
+    .map((line) => ({ ...line, id: `line-${lineIndex++}` }));
+}
+
+function parseStandardDiffSection(diffText: string): ReviewLine[] {
   try {
     const reviewLines = parseDiffWithPierre(diffText);
     if (reviewLines.length > 0) return reviewLines;
@@ -295,9 +313,9 @@ function parseDiffManual(diffText: string): ReviewLine[] {
 
   for (const raw of lines) {
     if (raw.startsWith("diff --git ")) {
-      const match = raw.match(/^diff --git a\/(.+?) b\/(.+)$/);
-      previousFile = match?.[1];
-      nextFile = match?.[2];
+      const match = raw.match(/^diff --git a\/(?:(.+) b\/\1|(.+?) b\/(.+))$/);
+      previousFile = match?.[1] ?? match?.[2];
+      nextFile = match?.[1] ?? match?.[3];
       currentFile = nextFile ?? previousFile;
       currentHunk = undefined;
       parsed.push({

@@ -4,7 +4,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { getDiff, parseDiffSource } from "../../src/diff/source.ts";
+import {
+  capDiffFilePatches,
+  formatSpawnError,
+  getDiff,
+  MAX_FILE_PATCH_BYTES,
+  parseDiffSource,
+} from "../../src/diff/source.ts";
 
 describe("parseDiffSource", () => {
   it("defaults to the unstaged git diff including untracked files", () => {
@@ -143,6 +149,70 @@ describe("getDiff", () => {
     } finally {
       rmSync(cwd, { force: true, recursive: true });
     }
+  });
+
+  it("skips oversized untracked files above the 4 MiB per-file safety limit", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "pi-diff-review-"));
+    try {
+      execFileSync("git", ["init"], { cwd, stdio: "ignore" });
+      writeFileSync(join(cwd, "small.ts"), "export const ok = true;\n");
+      writeFileSync(
+        join(cwd, "huge.txt"),
+        Buffer.alloc(MAX_FILE_PATCH_BYTES + 1024, "x"),
+      );
+
+      const diff = getDiff(cwd, parseDiffSource(""));
+      assert.match(diff, /\+export const ok = true;/);
+      assert.match(diff, /diff --git a\/huge\.txt b\/huge\.txt/);
+      assert.match(diff, /exceeds 4 MiB safety limit\./);
+      assert.ok(Buffer.byteLength(diff, "utf8") < 10_000);
+    } finally {
+      rmSync(cwd, { force: true, recursive: true });
+    }
+  });
+
+  it("caps oversized tracked file sections while keeping smaller files intact", () => {
+    const smallSection = [
+      "diff --git a/small.ts b/small.ts",
+      "--- a/small.ts",
+      "+++ b/small.ts",
+      "@@ -1 +1 @@",
+      "+ok",
+      "",
+    ].join("\n");
+    const bigSection = [
+      "diff --git a/big.ts b/big.ts",
+      "--- a/big.ts",
+      "+++ b/big.ts",
+      "@@ -1 +1,10 @@",
+      ...Array.from(
+        { length: 10 },
+        (_, index) => `+line-${index}-${"a".repeat(30)}`,
+      ),
+      "",
+    ].join("\n");
+
+    const capped = capDiffFilePatches(`${smallSection}${bigSection}`, 220);
+
+    assert.match(capped, /\+ok/);
+    assert.match(capped, /diff --git a\/big\.ts b\/big\.ts/);
+    assert.match(capped, /Diff truncated at .* safety limit\./);
+    assert.doesNotMatch(capped, /\+line-9-/);
+  });
+
+  it("caps single-line multi-byte UTF-8 patches cleanly within maxFileBytes", () => {
+    const singleLine = `+${"👨‍👩‍👧‍👦".repeat(12)}`;
+    const maxFileBytes = 100;
+    const capped = capDiffFilePatches(singleLine, maxFileBytes);
+
+    assert.ok(Buffer.byteLength(capped, "utf8") <= maxFileBytes);
+    assert.doesNotMatch(capped, /\uFFFD/);
+    assert.match(capped, /Diff truncated at .* safety limit\./);
+  });
+
+  it("formats ETIMEDOUT git errors clearly", () => {
+    const error = Object.assign(new Error("timed out"), { code: "ETIMEDOUT" });
+    assert.equal(formatSpawnError(error), "Git command timed out after 30s.");
   });
 
   it("throws a friendly git error", () => {

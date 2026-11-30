@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { statSync } from "node:fs";
+import { join } from "node:path";
 import type { DiffSource } from "../review/types.ts";
 import { tokenizeShellArgs } from "../shared/args.ts";
 
@@ -105,20 +107,51 @@ function normalizeDiffPathspecs(args: string[]): string[] {
 }
 
 export const DIFF_MAX_BUFFER_BYTES = 128 * 1024 * 1024;
+export const MAX_FILE_PATCH_BYTES = 4 * 1024 * 1024;
+export const DIFF_SAFETY_LIMIT_LINE_PATTERN =
+  /^Diff (?:truncated at|skipped: untracked file \([^)]+\) exceeds) [^\n]+ safety limit\.$/m;
+const GIT_TIMEOUT_MS = 30_000;
 
 export function getDiff(cwd: string, source: DiffSource): string {
-  const mainDiff = runGit(cwd, [
-    "diff",
-    "--no-color",
-    "--unified=3",
-    ...source.args,
-  ]);
+  const mainDiff = capDiffFilePatches(
+    runGit(cwd, ["diff", "--no-color", "--unified=3", ...source.args]),
+  );
   if (!source.includeUntracked) return mainDiff;
 
   const untrackedDiff = getUntrackedDiff(cwd, source.args);
   if (!untrackedDiff) return mainDiff;
   if (!mainDiff.trim()) return untrackedDiff;
   return `${mainDiff.replace(/\n*$/, "")}\n${untrackedDiff}`;
+}
+
+export function capDiffFilePatches(
+  diffText: string,
+  maxFileBytes = MAX_FILE_PATCH_BYTES,
+): string {
+  if (!diffText || Buffer.byteLength(diffText, "utf8") <= maxFileBytes) {
+    return diffText;
+  }
+
+  const notice = `Diff truncated at ${formatBytes(maxFileBytes)} safety limit.`;
+  const contentBudget = Math.max(
+    0,
+    maxFileBytes - Buffer.byteLength(`\n${notice}\n`, "utf8"),
+  );
+  return diffText
+    .split(/(?=^diff --git )/m)
+    .filter(Boolean)
+    .map((section) => {
+      const buffer = Buffer.from(section, "utf8");
+      if (buffer.byteLength <= maxFileBytes) return section;
+
+      const newlineIndex = buffer.lastIndexOf(0x0a, contentBudget);
+      const end = newlineIndex > 0 ? newlineIndex : contentBudget;
+      const truncated = new TextDecoder()
+        .decode(buffer.subarray(0, end), { stream: true })
+        .replace(/\n*$/, "");
+      return truncated ? `${truncated}\n${notice}\n` : `${notice}\n`;
+    })
+    .join("");
 }
 
 function getUntrackedDiff(cwd: string, diffArgs: string[]): string {
@@ -138,6 +171,23 @@ function getUntrackedDiff(cwd: string, diffArgs: string[]): string {
   const files = runGit(lsCwd, lsArgs).split("\0").filter(Boolean);
   const patches: string[] = [];
   for (const file of files) {
+    let fileSize: number | undefined;
+    try {
+      fileSize = statSync(join(repoRoot, file)).size;
+    } catch {}
+    if (fileSize != null && fileSize > MAX_FILE_PATCH_BYTES) {
+      patches.push(
+        [
+          `diff --git a/${file} b/${file}`,
+          "new file mode 100644",
+          "--- /dev/null",
+          `+++ b/${file}`,
+          `Diff skipped: untracked file (${formatBytes(fileSize)}) exceeds ${formatBytes(MAX_FILE_PATCH_BYTES)} safety limit.`,
+        ].join("\n"),
+      );
+      continue;
+    }
+
     const patch = runGit(
       repoRoot,
       [
@@ -151,7 +201,9 @@ function getUntrackedDiff(cwd: string, diffArgs: string[]): string {
       ],
       [0, 1],
     );
-    if (patch.trim()) patches.push(patch.replace(/\n*$/, ""));
+    if (patch.trim()) {
+      patches.push(capDiffFilePatches(patch).replace(/\n*$/, ""));
+    }
   }
   return patches.length > 0 ? `${patches.join("\n")}\n` : "";
 }
@@ -161,6 +213,7 @@ function runGit(cwd: string, args: string[], allowedStatuses = [0]): string {
     cwd,
     encoding: "utf8",
     maxBuffer: DIFF_MAX_BUFFER_BYTES,
+    timeout: GIT_TIMEOUT_MS,
     stdio: ["ignore", "pipe", "pipe"],
   });
 
@@ -170,17 +223,21 @@ function runGit(cwd: string, args: string[], allowedStatuses = [0]): string {
 
   if (result.status == null || !allowedStatuses.includes(result.status)) {
     const stderr = result.stderr.trim();
-    throw new Error(
-      stderr || `git ${args.join(" ")} exited with status ${result.status}.`,
-    );
+    const termination = result.signal
+      ? `terminated with signal ${result.signal}`
+      : `exited with status ${result.status}`;
+    throw new Error(stderr || `git ${args.join(" ")} ${termination}.`);
   }
 
   return result.stdout;
 }
 
-function formatSpawnError(error: Error & { code?: string }): string {
+export function formatSpawnError(error: Error & { code?: string }): string {
   if (error.code === "ENOBUFS") {
     return `Diff output exceeded the ${formatBytes(DIFF_MAX_BUFFER_BYTES)} safety limit. Try reviewing a smaller diff or narrowing with git diff pathspecs.`;
+  }
+  if (error.code === "ETIMEDOUT") {
+    return `Git command timed out after ${GIT_TIMEOUT_MS / 1000}s.`;
   }
 
   return error.message;
