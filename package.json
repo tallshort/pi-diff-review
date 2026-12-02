@@ -21,6 +21,7 @@
     "pi-package"
   ],
   "files": [
+    "assets",
     "extensions",
     "src",
     "README.md",
@@ -65,7 +66,7 @@
     "extensions": [
       "./extensions"
     ],
-    "image": "https://github.com/user-attachments/assets/3fd00163-5d19-489b-94ed-3d4816c6cad3"
+    "image": "https://raw.githubusercontent.com/tallshort/pi-diff-review/main/assets/diff-review-handdrawn-preview.png"
   },
   "dependencies": {
     "@pierre/diffs": "^1.5.2"

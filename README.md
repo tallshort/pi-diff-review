@@ -7,8 +7,11 @@
     <i>Maintained fork of <a href="https://github.com/cmpadden/pi-diff-review">cmpadden/pi-diff-review</a> (<code>@tallshort/pi-diff-review</code>), tailored for focused single-file TUI reviews and large diffs.</i>
   </p>
   <div>
-    <img width="728" alt="image" src="https://github.com/user-attachments/assets/6bb72e25-369e-446b-888d-1561005c427e" />
+    <img width="840" alt="pi-diff-review TUI showing focused single-file diff review with directory-grouped sidebar and inline comment" src="https://raw.githubusercontent.com/tallshort/pi-diff-review/main/assets/diff-review-screenshot.png" />
   </div>
+  <p>
+    <sub>Focused single-file diff review with the directory-grouped file sidebar, syntax-highlighted changes, and an inline review comment.</sub>
+  </p>
 </div>
 
 ## Fork Enhancements
