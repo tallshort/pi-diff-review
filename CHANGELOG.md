@@ -2,12 +2,12 @@
 
 ## Unreleased
 
-Targeting `@tallshort/pi-diff-review` `0.2.0` (synced with upstream `v0.1.30`).
+Targeting `@tallshort/pi-diff-review` `0.2.0` (synced with upstream `v0.1.31`).
 
 ### Compatibility & Packaging
 
 - Rename the package to `@tallshort/pi-diff-review` (fork of `cmpadden/pi-diff-review`), update repository/release links to `tallshort/pi-diff-review`, and document fork enhancements in `README.md`.
-- Require `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` `1.5.2` or newer (within the `1.x` release line), synced from upstream `v0.1.30`.
+- Require `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` `1.5.2` or newer (within the `1.x` release line) in `peerDependencies`, while syncing `devDependencies` (`@earendil-works/pi-* ^1.7.0`, `@types/node ^24.19.4`, `prettier ^3.10.1`), `@pierre/diffs ^1.7.2`, and CI workflows from upstream `v0.1.31`.
 
 ### Features & UX
 
