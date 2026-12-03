@@ -8,6 +8,7 @@ import { parseDiff } from "./diff/parser.ts";
 import { applyReviewedOverlay } from "./diff/turn-based-overlay.ts";
 import { PiModelDiffExplainer } from "./explanation/explainer.ts";
 import {
+  clearSubmittedCachedComments,
   getLastReviewSnapshot,
   getCachedAsk,
   getCachedComments,
@@ -177,6 +178,7 @@ async function openReview(
     options.workspaceStore ?? new WorkspaceCommentStore(ctx.cwd);
   let currentLines = options.reviewLines;
   let currentCacheKey = options.cacheKey;
+  const cachedCommentKeys = new Set([currentCacheKey]);
   const cachedComments = getCachedComments(ctx, currentCacheKey);
   const comments = workspaceStore.getVisibleComments(currentLines);
   for (const [id, comment] of cachedComments) comments.set(id, comment);
@@ -203,6 +205,7 @@ async function openReview(
     }
     currentLines = reloaded.lines;
     currentCacheKey = reloaded.cacheKey;
+    cachedCommentKeys.add(currentCacheKey);
     const nextComments = workspaceStore.getVisibleComments(currentLines);
     const globalComment = currentComments.get(GLOBAL_COMMENT_KEY);
     if (globalComment) {
@@ -251,12 +254,20 @@ async function openReview(
       ),
   );
 
-  handleReviewResult(
+  if (!result || result.action !== "submit") return;
+  const clearedIds = workspaceStore.removeComments(result.comments);
+  clearSubmittedCachedComments(
     pi,
     ctx,
-    { ...options, cacheKey: currentCacheKey },
-    result,
+    cachedCommentKeys,
+    result.comments,
+    clearedIds,
   );
+  if (result.comments.length === 0) {
+    ctx.ui.notify("No review comments to send.", "info");
+    return;
+  }
+  pi.sendUserMessage(options.buildPrompt(result.comments));
 }
 
 function notifyRestoredState(
@@ -307,20 +318,4 @@ function joinMessages(...messages: Array<string | undefined>): string {
   return messages
     .filter((message): message is string => Boolean(message))
     .join(" • ");
-}
-
-function handleReviewResult(
-  pi: ExtensionAPI,
-  ctx: ExtensionCommandContext,
-  options: OpenReviewOptions,
-  result: ReviewResult | undefined,
-): void {
-  if (!result || result.action !== "submit") return;
-  if (result.comments.length === 0) {
-    ctx.ui.notify("No review comments to send.", "info");
-    persistCachedComments(pi, options.cacheKey, []);
-    return;
-  }
-  persistCachedComments(pi, options.cacheKey, []);
-  pi.sendUserMessage(options.buildPrompt(result.comments));
 }

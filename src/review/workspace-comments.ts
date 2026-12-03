@@ -177,6 +177,41 @@ export class WorkspaceCommentStore {
     });
   }
 
+  removeComments(comments: Iterable<ReviewComment>): Set<string> {
+    const submittedIds = new Set(
+      [...comments].map(getReviewCommentPersistentId).filter(isPresent),
+    );
+    const removedIds = new Set<string>();
+    if (submittedIds.size === 0) return removedIds;
+
+    const store = readStoreFile(this.storePath);
+    if (store.comments.length === 0) return removedIds;
+
+    const remaining = store.comments.filter((record) => {
+      const resolved = this.resolveComment(record);
+      if (resolved.status === "orphaned") return true;
+      const startLine = resolved.resolvedStartLine ?? record.startLine;
+      const endLine = resolved.resolvedEndLine ?? record.endLine;
+      const resolvedId = getPersistentCommentId(
+        record.filePath,
+        startLine,
+        endLine,
+      );
+      if (!submittedIds.has(resolvedId)) return true;
+      removedIds.add(record.id);
+      return false;
+    });
+
+    if (remaining.length !== store.comments.length) {
+      writeStoreFile(this.storePath, {
+        version: STORE_VERSION,
+        comments: remaining,
+      });
+    }
+
+    return removedIds;
+  }
+
   private getPreviousRecord(
     lines: ReviewLine[],
     comment: ReviewComment,
@@ -190,11 +225,7 @@ export class WorkspaceCommentStore {
     const endLine = end?.newLineNumber;
     if (!filePath || startLine == null || endLine == null) return undefined;
     return commentsById.get(
-      getPersistentCommentId(
-        filePath,
-        Math.max(1, Math.min(startLine, endLine)),
-        Math.max(startLine, endLine),
-      ),
+      getPersistentCommentId(filePath, startLine, endLine),
     );
   }
 
@@ -476,12 +507,33 @@ function getFileLineKey(filePath: string, lineNumber: number): string {
   return `${filePath}:${lineNumber}`;
 }
 
+export function getReviewCommentPersistentId(
+  comment: ReviewComment,
+): string | undefined {
+  if (
+    comment.global ||
+    !comment.filePath ||
+    comment.startNewLineNumber == null ||
+    comment.endNewLineNumber == null
+  ) {
+    return undefined;
+  }
+  return getPersistentCommentId(
+    comment.filePath,
+    comment.startNewLineNumber,
+    comment.endNewLineNumber,
+  );
+}
+
 function getPersistentCommentId(
   filePath: string,
   startLine: number,
   endLine: number,
 ): string {
-  return `${filePath}:${startLine}-${endLine}`;
+  const normalized = normalizePath(filePath) ?? filePath;
+  const from = Math.max(1, Math.min(startLine, endLine));
+  const to = Math.max(1, startLine, endLine);
+  return `${normalized}:${from}-${to}`;
 }
 
 function isPresent<T>(value: T | undefined): value is T {

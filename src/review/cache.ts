@@ -8,6 +8,7 @@ import type {
   ReviewLine,
   ReviewSnapshotLine,
 } from "./types.ts";
+import { getReviewCommentPersistentId } from "./workspace-comments.ts";
 
 const REVIEW_COMMENT_CACHE_ENTRY = "pi-diff-review-cache";
 const REVIEW_EXPLANATION_CACHE_ENTRY = "pi-diff-review-explanation-cache";
@@ -38,11 +39,10 @@ type ReviewSnapshotCacheEntry = {
   updatedAt: number;
 };
 
-export function getCachedComments(
+function getLatestCommentEntries(
   ctx: ExtensionCommandContext,
-  cacheKey: string,
-): Map<string, ReviewComment> {
-  let latest: ReviewCommentCacheEntry | undefined;
+): Map<string, ReviewCommentCacheEntry> {
+  const latestByKey = new Map<string, ReviewCommentCacheEntry>();
   for (const entry of ctx.sessionManager.getEntries()) {
     if (
       entry.type !== "custom" ||
@@ -52,17 +52,28 @@ export function getCachedComments(
     }
 
     const data = entry.data as Partial<ReviewCommentCacheEntry> | undefined;
-    if (data?.cacheKey !== cacheKey || !Array.isArray(data.comments)) continue;
+    if (typeof data?.cacheKey !== "string" || !Array.isArray(data.comments)) {
+      continue;
+    }
 
-    if (!latest || (data.updatedAt ?? 0) >= latest.updatedAt) {
-      latest = {
+    const updatedAt = data.updatedAt ?? 0;
+    const previous = latestByKey.get(data.cacheKey);
+    if (!previous || updatedAt >= previous.updatedAt) {
+      latestByKey.set(data.cacheKey, {
         cacheKey: data.cacheKey,
         comments: data.comments,
-        updatedAt: data.updatedAt ?? 0,
-      };
+        updatedAt,
+      });
     }
   }
+  return latestByKey;
+}
 
+export function getCachedComments(
+  ctx: ExtensionCommandContext,
+  cacheKey: string,
+): Map<string, ReviewComment> {
+  const latest = getLatestCommentEntries(ctx).get(cacheKey);
   return new Map(
     (latest?.comments ?? []).map((comment) => [comment.id, comment]),
   );
@@ -78,6 +89,51 @@ export function persistCachedComments(
     comments: [...comments],
     updatedAt: Date.now(),
   } satisfies ReviewCommentCacheEntry);
+}
+
+function getCacheScrubKey(comment: ReviewComment): string | undefined {
+  const persistentId = getReviewCommentPersistentId(comment);
+  if (persistentId) return persistentId;
+  if (comment.global) return `global:${comment.text}`;
+  if (
+    comment.filePath &&
+    comment.startOldLineNumber != null &&
+    comment.endOldLineNumber != null
+  ) {
+    return `removed:${comment.filePath.replace(/\\/g, "/")}:${comment.startOldLineNumber}-${comment.endOldLineNumber}:${comment.lineText}`;
+  }
+  return undefined;
+}
+
+export function clearSubmittedCachedComments(
+  pi: ExtensionAPI,
+  ctx: ExtensionCommandContext,
+  clearedCacheKeys: Iterable<string>,
+  submittedComments: Iterable<ReviewComment>,
+  clearedPersistentIds?: ReadonlySet<string>,
+): void {
+  const clearedKeys = new Set(clearedCacheKeys);
+  for (const cacheKey of clearedKeys) {
+    persistCachedComments(pi, cacheKey, []);
+  }
+
+  const scrubKeys = new Set(clearedPersistentIds);
+  for (const comment of submittedComments) {
+    const key = getCacheScrubKey(comment);
+    if (key) scrubKeys.add(key);
+  }
+  if (scrubKeys.size === 0) return;
+
+  for (const entry of getLatestCommentEntries(ctx).values()) {
+    if (clearedKeys.has(entry.cacheKey)) continue;
+    const remaining = entry.comments.filter((comment) => {
+      const key = getCacheScrubKey(comment);
+      return !key || !scrubKeys.has(key);
+    });
+    if (remaining.length !== entry.comments.length) {
+      persistCachedComments(pi, entry.cacheKey, remaining);
+    }
+  }
 }
 
 export function getCachedExplanations(

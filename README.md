@@ -19,7 +19,7 @@
 Compared to upstream [`cmpadden/pi-diff-review`](https://github.com/cmpadden/pi-diff-review), this fork focuses on cleaner TUI navigation and large-diff responsiveness:
 
 - **Focused file mode by default**: Opens directly on the active file instead of a multi-file waterfall (`f` toggles all-files view, `Esc` exits directly when no search/selection/prompt is active), and supports switching files with `[` / `]` (plus Chinese full-width `【` / `】`) while keeping focus.
-- **Untracked files & in-place reload**: Parameterless `/diff` (and pathspec-only `/diff -- @src/`) automatically includes non-ignored untracked files (`--no-untracked` to exclude, `--untracked` / `--include-untracked` to include explicitly), caps individual file patches at 4 MiB with a 30s Git command timeout, and pressing `r` reloads changes from disk without leaving the review UI.
+- **Untracked files & in-place reload**: Parameterless `/diff` (and pathspec-only `/diff -- @src/`) automatically includes non-ignored untracked files (`--no-untracked` to exclude, `--untracked` / `--include-untracked` to include explicitly), caps individual file patches at 4 MiB with a 30s Git command timeout, and pressing `r` reloads changes from disk without leaving the review UI; submitting with `Enter` clears sent comments from both session cache and workspace storage while keeping unsubmitted drafts intact.
 - **Directory-grouped responsive sidebar**: Scales sidebar width to 25% of terminal width (min 20 columns), groups contiguous files under muted directory headers with 2-space indented filenames, left-truncates deep directory paths on `/` boundaries (`…/tail/dir/`), and uses consistent `…` truncation.
 - **Large-diff rendering & navigation performance**:
   - Lazy extension loading: registers `/diff` and `/view` synchronously at startup and defers importing the review UI, diff parser, and `@pierre/diffs` until first command invocation.
@@ -139,7 +139,7 @@ Open one or more files or folders with `/view`:
 - `C` to add or edit an overall diff comment
 - `x` to delete a comment for the current line or selected range
 - `X` to delete all review comments across all files in the review, including the overall diff comment
-- `Enter` to submit comments back to pi
+- `Enter` to submit comments back to pi and clear submitted comments from session and workspace storage
 - Comments are cached per session and restored when reopening the same diff or view
 - File comments are also persisted in a repo-local workspace store and shown again in `/view` or on matching lines in `/diff`
 - The UI indicates persisted comments that are hidden in the current files, elsewhere in the workspace, stale, or orphaned
