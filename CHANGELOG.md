@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 2026-12-06
 
 Targeting `@tallshort/pi-diff-review` `0.2.0` (synced with upstream `v0.1.31`).
 
