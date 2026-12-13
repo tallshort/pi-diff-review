@@ -6,11 +6,13 @@
 
 - Support mouse interactions in Pi fullscreen rendering mode (`TuiAltScreen`): click files in the left sidebar to switch files (a directory header selects its first file), scroll the right diff view directly with the mouse wheel without leaking scroll events to the underlying Pi transcript, and click any diff line (including either side in split diff mode) to move the selection there. Adding a comment still needs `c`.
 - Close an empty inline comment editor when clicking elsewhere, while keeping typed drafts and existing comments open.
+- Ctrl+click another diff line to extend the selection to it; `c` then comments on the range. Extending never opens the editor on its own, a click outside the file jumps instead of joining the range, and a range that cannot take a comment says so in the footer. `J`/`K` extend the same way and no longer cross file boundaries; moving the cursor with `j`/`k` collapses the range. Text selection with a plain drag is untouched, so copying diff text still works.
+- Include the selected file and hunk, when available, as reference context for an overall diff comment. The comment still applies to the overall diff unless its text specifies otherwise.
 - Keep the left sidebar highlight and sidebar scroll position on the file that is actually visible: once the selected file's rows scroll completely off screen, the highlight follows the file at the top of the viewport.
 
 ### Fixes
 
-- Fit the review inside the fullscreen dock and move search state to the status line. In fullscreen the host dock clipped the last rows, so the `Search:` prompt and footer hints never appeared. This predates the mouse work: the height model assumed the review owned the whole terminal.
+- Fit the review inside the fullscreen dock. In fullscreen the host dock clipped the last rows, so the `Search:` prompt and footer hints never appeared. This predates the mouse work: the height model assumed the review owned the whole terminal.
 
 ### Compatibility & Packaging
 

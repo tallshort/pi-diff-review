@@ -7,6 +7,7 @@ export type ReviewComment = {
   filePath: string;
   text: string;
   global?: boolean;
+  context?: { filePath: string; hunkLabel?: string };
   startLineId: string;
   endLineId: string;
   startOldLineNumber?: number;

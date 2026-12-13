@@ -28,7 +28,7 @@ import {
   ExplanationController,
   type ExplanationScopeIndex,
 } from "../explanation/controller.ts";
-import { formatCommentLocation, formatLocation } from "./prompt.ts";
+import { formatCommentRange, formatCompactLocationRange } from "./prompt.ts";
 import { ReviewNavigationState, type NavigationBounds } from "./navigation.ts";
 import { ReviewSearchState } from "./search.ts";
 import {
@@ -113,6 +113,7 @@ export class ReviewComponent {
   private navigation: ReviewNavigationState;
   private editMode = false;
   private editingCommentKey?: string;
+  private globalCommentContext?: ReviewComment["context"];
   private search!: ReviewSearchState;
   private helpVisible = false;
   private fileSidebarVisible = true;
@@ -293,7 +294,10 @@ export class ReviewComponent {
     if (!trimmed) {
       if (this.comments.delete(GLOBAL_COMMENT_KEY)) this.markCommentsChanged();
     } else {
-      this.comments.set(GLOBAL_COMMENT_KEY, buildGlobalComment(trimmed));
+      this.comments.set(GLOBAL_COMMENT_KEY, {
+        ...buildGlobalComment(trimmed),
+        context: this.globalCommentContext,
+      });
       this.markCommentsChanged();
     }
     this.exitEditMode();
@@ -430,7 +434,19 @@ export class ReviewComponent {
       return { handled: true, render: false };
     }
     this.followSelectionScroll = true;
-    this.navigation.jumpToIndex(lineIndex);
+    // Ctrl+click only extends the range, so adjusting it stays quiet. A click
+    // outside the anchor's file cannot join the range, so it jumps instead.
+    const anchorLine = this.navigation.selectionAnchor ?? this.selected;
+    const bounds = event.ctrl
+      ? this.getExtensionBoundsFor(anchorLine)
+      : undefined;
+    const joinsRange =
+      bounds != null && lineIndex >= bounds.start && lineIndex <= bounds.end;
+    if (bounds && joinsRange) {
+      this.navigation.extendSelectionTo(lineIndex, bounds);
+    } else {
+      this.navigation.jumpToIndex(lineIndex);
+    }
     return { handled: true };
   }
 
@@ -1159,7 +1175,7 @@ export class ReviewComponent {
         "comment",
         comment.text,
         width,
-        formatCommentLocation(comment),
+        formatCommentRange(comment),
       );
     }
   }
@@ -1531,19 +1547,33 @@ export class ReviewComponent {
     return rows.slice(0, height);
   }
 
+  private getSectionAt(lineIndex: number): ReviewFileSection | undefined {
+    const sectionIndex = this.fileIndex.sectionIndexByLine[lineIndex];
+    return sectionIndex == null || sectionIndex < 0
+      ? undefined
+      : this.fileIndex.sections[sectionIndex];
+  }
+
   private getFocusedFileSection(): ReviewFileSection | undefined {
     if (!this.focusedFilePath) return undefined;
-    const sectionIndex = this.fileIndex.sectionIndexByLine[this.selected];
-    const selectedSection =
-      sectionIndex == null || sectionIndex < 0
-        ? undefined
-        : this.fileIndex.sections[sectionIndex];
+    const selectedSection = this.getSectionAt(this.selected);
     if (selectedSection?.filePath === this.focusedFilePath) {
       return selectedSection;
     }
     return this.fileIndex.sections.find(
       (section) => section.filePath === this.focusedFilePath,
     );
+  }
+
+  // Comments belong to one file, so extending a selection stays inside the
+  // anchor's file instead of building a range `c` would silently refuse.
+  private getExtensionBoundsFor(
+    lineIndex: number,
+  ): NavigationBounds | undefined {
+    const section = this.getSectionAt(lineIndex);
+    return section
+      ? { start: section.startLineIndex, end: section.endLineIndex }
+      : undefined;
   }
 
   private getNavigationBounds(): NavigationBounds | undefined {
@@ -1594,10 +1624,7 @@ export class ReviewComponent {
   }
 
   private getCurrentFileSection(): ReviewFileSection | undefined {
-    const current = this.fileIndex.sectionIndexByLine[this.selected];
-    return current == null || current < 0
-      ? undefined
-      : this.fileIndex.sections[current];
+    return this.getSectionAt(this.selected);
   }
 
   private ensureSelectedVisible(): void {
@@ -2175,7 +2202,8 @@ export class ReviewComponent {
   }
 
   private extendSelection(delta: number): void {
-    const bounds = this.getNavigationBounds();
+    const anchorLine = this.navigation.selectionAnchor ?? this.selected;
+    const bounds = this.getExtensionBoundsFor(anchorLine);
     if (!bounds || !this.navigation.extendSelection(delta, bounds)) return;
     this.followSelectionScroll = true;
     this.tui.requestRender();
@@ -2211,9 +2239,8 @@ export class ReviewComponent {
     const endLine = this.lines[selection.end];
     if (!startLine || !endLine) return "diff";
 
-    const start = formatLocation(startLine);
-    const end = formatLocation(endLine);
-    return start === end ? start : `${start} -> ${end}`;
+    // A draft never spans files, so the end only needs its line numbers.
+    return formatCompactLocationRange(startLine, endLine);
   }
 
   private getCommentForSelection(
@@ -2267,15 +2294,18 @@ export class ReviewComponent {
       return `Search: /${this.search.draftQuery} • Enter jump • Esc cancel`;
     }
 
+    const selection = this.getSelectionBounds();
+    if (selection && !this.isCommentableRange(selection.start, selection.end)) {
+      const count = selection.end - selection.start + 1;
+      return `Selected ${count} lines • cannot comment here`;
+    }
+
     const searchStatus = this.search.getStatusText(this.selected);
     if (searchStatus) return searchStatus;
 
-    const selection = this.getSelectionBounds();
     if (selection) {
       const count = selection.end - selection.start + 1;
-      const startLine = this.lines[selection.start]!;
-      const endLine = this.lines[selection.end]!;
-      return `Selected ${count} lines: ${formatLocation(startLine)} -> ${formatLocation(endLine)}`;
+      return `Selected ${count} lines`;
     }
 
     const workspaceText = this.formatWorkspaceSummary(workspaceSummary, false);
@@ -2333,6 +2363,14 @@ export class ReviewComponent {
 
   private startGlobalEditMode(): void {
     const existing = this.comments.get(GLOBAL_COMMENT_KEY);
+    const line = this.lines[this.selected];
+    this.globalCommentContext = line?.filePath
+      ? {
+          filePath: line.filePath,
+          ...(line.hunkLabel ? { hunkLabel: line.hunkLabel } : {}),
+        }
+      : undefined;
+    this.followSelectionScroll = true;
     this.inlineAnnotationsVisible = true;
     this.hideInlineExplanation();
     this.editMode = true;
@@ -2342,13 +2380,22 @@ export class ReviewComponent {
     this.tui.requestRender(true);
   }
 
+  // Both ends must be commentable and in one file, or `c` has nothing to attach
+  // the comment to.
+  private isCommentableRange(start: number, end: number): boolean {
+    const startLine = this.lines[start];
+    const endLine = this.lines[end];
+    return Boolean(
+      startLine?.commentable &&
+      endLine?.commentable &&
+      startLine.filePath === endLine.filePath,
+    );
+  }
+
   private startEditMode(): void {
     const selection = this.getActiveCommentSelection();
     if (!selection) return;
-    const startLine = this.lines[selection.start];
-    const endLine = this.lines[selection.end];
-    if (!startLine?.commentable || !endLine?.commentable) return;
-    if (startLine.filePath !== endLine.filePath) return;
+    if (!this.isCommentableRange(selection.start, selection.end)) return;
 
     const existing = this.getCommentForSelection(selection);
     this.followSelectionScroll = true;
@@ -2367,6 +2414,7 @@ export class ReviewComponent {
   private exitEditMode(): void {
     this.editMode = false;
     this.editingCommentKey = undefined;
+    this.globalCommentContext = undefined;
     this.editor.setText("");
     this.invalidateAnnotatedRows();
     this.tui.requestRender(true);

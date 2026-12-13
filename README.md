@@ -136,9 +136,9 @@ Open one or more files or folders with `/view`:
 - Optional left sidebar lists files with `+/-` counts and tracks the current file
 - `n/p` to jump hunks
 - `c` to add or edit a comment for the current line or selected range
-- In Pi fullscreen mode (pi-tui 1.7.0+), click a file in the left sidebar to switch files, use the mouse wheel to scroll the diff view, and click a diff line to select it (use `c` to comment); clicking elsewhere closes an empty comment editor without discarding typed drafts
+- In Pi fullscreen mode (pi-tui 1.7.0+), click a file in the left sidebar to switch files, use the mouse wheel to scroll the diff view, and click a diff line to select it; Ctrl+click another line to extend the selection into a comment range (use `c` to comment on it; ranges stay inside one file, and dragging still selects text for copying); clicking elsewhere closes an empty comment editor without discarding typed drafts
 - The left sidebar highlight follows the file at the top of the viewport once the selected file scrolls completely off screen
-- `C` to add or edit an overall diff comment
+- `C` to add or edit an overall diff comment; the selected file and hunk, if available, are sent as reference context, not as the comment's scope
 - `x` to delete a comment for the current line or selected range
 - `X` to delete all review comments across all files in the review, including the overall diff comment
 - `Enter` to submit comments back to pi and clear submitted comments from session and workspace storage

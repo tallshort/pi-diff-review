@@ -1048,6 +1048,171 @@ describe("ReviewComponent", () => {
     component.dispose();
   });
 
+  it("extends the selection on ctrl+click without opening the editor", () => {
+    const component = createComponent(buildLines(20));
+    component.render(100);
+
+    // bodyRow 2 => y 3
+    component.handleMouse(mouseEvent({ type: "click", x: 40, y: 3 }));
+    const anchorLine = (component as any).selected;
+    assert.equal((component as any).editMode, false);
+
+    component.handleMouse(
+      mouseEvent({ type: "click", x: 40, y: 6, ctrl: true }),
+    );
+    const selectedLine = (component as any).selected;
+    assert.ok(selectedLine > anchorLine);
+    assert.deepEqual((component as any).navigation.getSelectionBounds(), {
+      start: anchorLine,
+      end: selectedLine,
+    });
+
+    // Adjusting the range stays quiet; `c` opens the editor for it.
+    assert.equal((component as any).editMode, false);
+    component.handleInput("c");
+    assert.equal((component as any).editMode, true);
+    assert.equal(
+      (component as any).editingCommentKey,
+      (component as any).getSelectionKey(anchorLine, selectedLine),
+    );
+  });
+
+  it("keeps a ctrl+click range inside the anchor file", () => {
+    const component = createComponent(buildMultiFileLines());
+    component.render(100);
+    // Leave focus mode so every file is on screen and a cross-file click is
+    // actually possible.
+    component.handleInput("f");
+    const width = 100;
+    const contentWidth = width - (component as any).getFileSidebarWidth(width);
+    const bLineRow = (component as any)
+      .getAnnotatedRows(contentWidth)
+      .findIndex((row: any) => row.kind === "diff" && row.lineIndex === 5);
+    assert.ok(bLineRow >= 0, "expected the b.ts line to be rendered");
+
+    // Cursor sits on the a.ts line; ctrl+click targets the b.ts line.
+    (component as any).navigation.jumpToIndex(2);
+    component.handleMouse(
+      mouseEvent({
+        type: "click",
+        x: width - contentWidth + 10,
+        y: bLineRow + 1,
+        ctrl: true,
+      }),
+    );
+
+    // A click in another file cannot join the range, so it jumps there and
+    // leaves no selection behind.
+    assert.equal(
+      (component as any).lines[(component as any).selected].id,
+      "b-line",
+    );
+    assert.equal((component as any).getSelectionBounds(), undefined);
+    (component as any).navigation.jumpToIndex(2);
+    component.handleInput("c");
+    assert.equal((component as any).editMode, true);
+  });
+
+  it("collapses the range when the cursor moves without extending", () => {
+    const component = createComponent(buildMultiFileLines());
+    component.render(100);
+    component.handleInput("f");
+
+    (component as any).navigation.jumpToIndex(1);
+    component.handleInput("J");
+    assert.equal((component as any).hasSelection(), true);
+
+    // `j` moves the cursor, it does not extend the range.
+    component.handleInput("j");
+    assert.equal((component as any).hasSelection(), false);
+    assert.equal((component as any).getSelectionBounds(), undefined);
+    assert.ok((component as any).selected > 2);
+  });
+
+  it("says when a selection cannot take a comment", () => {
+    const component = createComponent(buildMultiFileLines());
+    component.render(100);
+
+    // From the a.ts code line up into its hunk header: one file, not commentable.
+    (component as any).navigation.jumpToIndex(2);
+    component.handleInput("K");
+
+    assert.deepEqual((component as any).getSelectionBounds(), {
+      start: 1,
+      end: 2,
+    });
+    assert.match(
+      component.render(100).at(-1)!,
+      /Selected 2 lines • cannot comment here$/,
+    );
+
+    // A commentable range keeps the terse footer.
+    (component as any).navigation.clearSelection();
+    (component as any).navigation.jumpToIndex(2);
+    (component as any).navigation.extendSelectionTo(2);
+    assert.doesNotMatch(component.render(100).at(-1)!, /cannot comment here/);
+  });
+
+  it("shows an invalid range warning while search is active", () => {
+    const component = createComponent(buildMultiFileLines());
+    component.render(100);
+    component.handleInput("/");
+    for (const char of "alpha") component.handleInput(char);
+    component.handleInput("\r");
+    assert.match(component.render(100).at(-1)!, /Search \/alpha/);
+    component.handleInput("K");
+
+    assert.match(component.render(100).at(-1)!, /cannot comment here/);
+  });
+
+  it("clears a range when ctrl+click returns to its anchor", () => {
+    const component = createComponent(buildLines(20));
+    component.render(100);
+    component.handleMouse(mouseEvent({ type: "click", x: 40, y: 3 }));
+    component.handleMouse(
+      mouseEvent({ type: "click", x: 40, y: 6, ctrl: true }),
+    );
+    component.handleMouse(
+      mouseEvent({ type: "click", x: 40, y: 3, ctrl: true }),
+    );
+
+    assert.equal((component as any).getSelectionBounds(), undefined);
+    assert.doesNotMatch(component.render(100).at(-1)!, /Selected/);
+  });
+  it("keeps a typed range draft when clicking elsewhere", () => {
+    const component = createComponent(buildLines(20));
+    component.render(100);
+
+    component.handleMouse(mouseEvent({ type: "click", x: 40, y: 3 }));
+    component.handleMouse(
+      mouseEvent({ type: "click", x: 40, y: 6, ctrl: true }),
+    );
+    component.handleInput("c");
+    component.handleInput("keep me");
+
+    // A non-empty draft is never discarded by an outside click.
+    component.handleMouse(mouseEvent({ type: "click", x: 40, y: 10 }));
+    assert.equal((component as any).editMode, true);
+    assert.equal((component as any).editor.getText(), "keep me");
+  });
+
+  it("leaves no selection when ctrl+click cannot move the cursor", () => {
+    const component = createComponent(buildLines(20));
+    component.render(100);
+
+    component.handleMouse(mouseEvent({ type: "click", x: 40, y: 3 }));
+    const clickedLine = (component as any).selected;
+    // Same line: nothing moves, so no phantom one-line selection appears.
+    component.handleMouse(
+      mouseEvent({ type: "click", x: 40, y: 3, ctrl: true }),
+    );
+
+    assert.equal((component as any).selected, clickedLine);
+    assert.equal((component as any).hasSelection(), false);
+    assert.equal((component as any).getSelectionBounds(), undefined);
+    assert.doesNotMatch(component.render(100).at(-1)!, /Selected/);
+  });
+
   it("switches files when clicking the left sidebar, with dir headers selecting their first file", () => {
     const component = createComponent(buildMultiFileLines());
     component.render(100);
@@ -1211,6 +1376,66 @@ describe("ReviewComponent", () => {
         75,
       )?.filePath,
       "a.ts",
+    );
+  });
+
+  it("shows the overall comment editor after wheel scrolling away from the top", () => {
+    const component = createComponent(buildLines(60));
+    component.render(100);
+    component.handleMouse(
+      mouseEvent({ type: "wheel", x: 40, y: 5, wheelDelta: 20 }),
+    );
+    component.render(100);
+
+    component.handleInput("C");
+    assert.match(component.render(100).join("\n"), /Draft overall diff note/);
+  });
+
+  it("shows the overall comment editor after keyboard navigation", () => {
+    const component = createComponent(buildLines(60));
+    component.render(100);
+    component.handleInput("G");
+    component.render(100);
+
+    component.handleInput("C");
+    assert.match(component.render(100).join("\n"), /Draft overall diff note/);
+  });
+
+  it("captures the selected file and hunk when opening an overall comment", () => {
+    const lines = buildMultiFileLines();
+    const component = createComponent(lines);
+    component.render(100);
+    component.handleInput("C");
+    (component as any).navigation.jumpToIndex(3);
+    (component as any).editor.onSubmit?.("Overall feedback");
+
+    const comment = (component as any).comments.get("__global_diff_comment__");
+    assert.equal(comment.global, true);
+    assert.deepEqual(comment.context, {
+      filePath: "src/a.ts",
+      hunkLabel: "@@ -1 +1 @@",
+    });
+
+    (component as any).navigation.jumpToIndex(3);
+    component.handleInput("C");
+    (component as any).editor.onSubmit?.("Updated feedback");
+    assert.deepEqual(
+      (component as any).comments.get("__global_diff_comment__").context,
+      {
+        filePath: "src/b.ts",
+      },
+    );
+  });
+
+  it("omits overall context when the selected line has no file", () => {
+    const component = createComponent([
+      { id: "notice", kind: "meta", text: "notice", commentable: false },
+    ]);
+    component.handleInput("C");
+    (component as any).editor.onSubmit?.("Overall feedback");
+    assert.equal(
+      (component as any).comments.get("__global_diff_comment__").context,
+      undefined,
     );
   });
 

@@ -47,12 +47,16 @@ export class ReviewNavigationState {
   }
 
   extendSelectionTo(index: number, bounds?: NavigationBounds): boolean {
+    const next = this.clampLineIndex(index, bounds);
+    // Nothing moves at a boundary: leave no anchor behind, or the footer
+    // reports a one-line selection that Esc does not treat as one.
+    if (next === this.selected) return false;
     if (this.selectionAnchor == null) {
       this.selectionAnchor = this.selected;
     }
-    const next = this.clampLineIndex(index, bounds);
-    if (next === this.selected) return false;
     this.selected = next;
+    if (this.selected === this.selectionAnchor)
+      this.selectionAnchor = undefined;
     return true;
   }
 
@@ -66,6 +70,8 @@ export class ReviewNavigationState {
     const next = this.clampLineIndex(index, bounds);
     if (next === this.selected) return false;
     this.selected = next;
+    // Moving without extending collapses the range, like every other jump.
+    this.selectionAnchor = undefined;
     return true;
   }
 
