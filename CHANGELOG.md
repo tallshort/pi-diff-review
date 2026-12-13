@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Features & UX
+
+- Support mouse interactions in Pi fullscreen rendering mode (`TuiAltScreen`): click files in the left sidebar to switch files (a directory header selects its first file), scroll the right diff view directly with the mouse wheel without leaking scroll events to the underlying Pi transcript, and click any diff line (including either side in split diff mode) to move the selection there. Adding a comment still needs `c`.
+- Close an empty inline comment editor when clicking elsewhere, while keeping typed drafts and existing comments open.
+- Keep the left sidebar highlight and sidebar scroll position on the file that is actually visible: once the selected file's rows scroll completely off screen, the highlight follows the file at the top of the viewport.
+
+### Fixes
+
+- Fit the review inside the fullscreen dock and move search state to the status line. In fullscreen the host dock clipped the last rows, so the `Search:` prompt and footer hints never appeared. This predates the mouse work: the height model assumed the review owned the whole terminal.
+
+### Compatibility & Packaging
+
+- Require `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` `1.7.0` or newer in `peerDependencies`, since component-level mouse dispatch exists only from that release line.
+
 ## 0.2.0 2026-12-06
 
 Targeting `@tallshort/pi-diff-review` `0.2.0` (synced with upstream `v0.1.31`).

@@ -30,7 +30,7 @@ Compared to upstream [`cmpadden/pi-diff-review`](https://github.com/cmpadden/pi-
 
 ## Install
 
-Requires pi 1.5.2 or newer within the 1.x release line.
+Requires pi 1.7.0 or newer within the 1.x release line. Mouse support (sidebar clicks, diff wheel scrolling, click-to-select) needs Pi fullscreen mode and the component mouse dispatch added in 1.7.0; that is why 1.7.0 is the minimum supported version.
 
 Install from npm:
 
@@ -136,6 +136,8 @@ Open one or more files or folders with `/view`:
 - Optional left sidebar lists files with `+/-` counts and tracks the current file
 - `n/p` to jump hunks
 - `c` to add or edit a comment for the current line or selected range
+- In Pi fullscreen mode (pi-tui 1.7.0+), click a file in the left sidebar to switch files, use the mouse wheel to scroll the diff view, and click a diff line to select it (use `c` to comment); clicking elsewhere closes an empty comment editor without discarding typed drafts
+- The left sidebar highlight follows the file at the top of the viewport once the selected file scrolls completely off screen
 - `C` to add or edit an overall diff comment
 - `x` to delete a comment for the current line or selected range
 - `X` to delete all review comments across all files in the review, including the overall diff comment

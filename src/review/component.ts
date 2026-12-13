@@ -8,6 +8,8 @@ import {
   truncateToWidth,
   visibleWidth,
   wrapTextWithAnsi,
+  type TuiMouseEvent,
+  type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
 import type {
   DiffExplainer,
@@ -75,6 +77,9 @@ type AnnotatedDiffRow =
   | { kind: "split"; splitRow: SplitDiffRow; segmentIndex: number }
   | InlineBoxRow;
 
+// Status line, footer, and the fullscreen dock's own rows. Too small clips the
+// footer; measured in a fullscreen session, raise it if the dock grows.
+const HOST_CHROME_HEIGHT = 6;
 const HELP_COMMANDS = [
   ["h", "show or hide this help"],
   ["j/k or arrows", "move selection"],
@@ -145,6 +150,9 @@ export class ReviewComponent {
   private unifiedDisplayRowBySection!: number[];
   private readonly multiSectionFilePaths = new Set<string>();
   private reviewedOverlayCount = 0;
+  private followSelectionScroll = true;
+  /** Focusable contract: lets Pi place the terminal cursor for IME candidates. */
+  focused = false;
 
   constructor(
     private tui: ReviewTui,
@@ -329,6 +337,137 @@ export class ReviewComponent {
     this.handleSubmitInput(data);
   }
 
+  handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
+    if (
+      event.type !== "wheel" &&
+      (event.type !== "click" || event.button !== "left")
+    ) {
+      return undefined;
+    }
+    const canAutoCloseEmptyEditor =
+      this.editMode &&
+      event.type === "click" &&
+      this.editor.getText().trim() === "";
+    if (
+      this.helpVisible ||
+      this.askInputMode ||
+      this.search.mode ||
+      (this.editMode && !canAutoCloseEmptyEditor)
+    ) {
+      return { handled: true, render: false };
+    }
+
+    const width =
+      event.width > 0 ? event.width : (this.tui.terminal?.columns ?? 80);
+    const viewportHeight = this.getContentHeight();
+    const sidebarWidth = this.getFileSidebarWidth(width);
+    const contentWidth = Math.max(10, width - sidebarWidth);
+    const bodyRow = event.y - 1;
+
+    if (event.type === "wheel") {
+      if (sidebarWidth > 0 && event.x < sidebarWidth) {
+        return { handled: true, render: false };
+      }
+      const delta = event.wheelDelta ?? 0;
+      if (delta === 0) return { handled: true, render: false };
+      const maxScrollTop = Math.max(
+        0,
+        this.getDisplayRowCount(contentWidth) - viewportHeight,
+      );
+      const nextScrollTop = Math.max(
+        0,
+        Math.min(maxScrollTop, this.scrollTop + delta),
+      );
+      if (nextScrollTop === this.scrollTop) {
+        return { handled: true, render: false };
+      }
+      this.followSelectionScroll = false;
+      this.scrollTop = nextScrollTop;
+      this.tui.requestRender();
+      return { handled: true };
+    }
+
+    if (bodyRow < 0 || bodyRow >= viewportHeight) {
+      return undefined;
+    }
+
+    if (sidebarWidth > 0 && event.x < sidebarWidth) {
+      const sidebarRow =
+        this.getFileSidebarScrollTop(
+          this.getSidebarCurrentSection(viewportHeight, contentWidth),
+          viewportHeight,
+        ) + bodyRow;
+      const file = this.getSidebarFileAtRow(sidebarRow);
+      if (!file) {
+        if (canAutoCloseEmptyEditor) {
+          this.exitEditMode();
+          return { handled: true };
+        }
+        return { handled: true, render: false };
+      }
+      if (canAutoCloseEmptyEditor) this.exitEditMode();
+      this.selectFileSection(file);
+      return { handled: true };
+    }
+
+    const displayRow = this.scrollTop + bodyRow;
+    const lineIndex = this.resolveDiffLineAtPoint(
+      displayRow,
+      event.x - sidebarWidth,
+      contentWidth,
+    );
+    const isEditorRow =
+      canAutoCloseEmptyEditor &&
+      this.getAnnotatedRows(contentWidth)[displayRow]?.kind === "editor";
+    if (
+      isEditorRow ||
+      (canAutoCloseEmptyEditor && lineIndex === this.selected)
+    ) {
+      return { handled: true, render: false };
+    }
+    if (canAutoCloseEmptyEditor) this.exitEditMode();
+    if (lineIndex === undefined) {
+      return { handled: true, render: false };
+    }
+    this.followSelectionScroll = true;
+    this.navigation.jumpToIndex(lineIndex);
+    return { handled: true };
+  }
+
+  private resolveDiffLineAtPoint(
+    displayRow: number,
+    localX: number,
+    contentWidth: number,
+  ): number | undefined {
+    if (displayRow < 0) return undefined;
+    if (this.canRenderLazyUnifiedRows()) {
+      const resolved = this.resolveLazyUnifiedSectionAtRow(
+        displayRow,
+        this.getFocusedFileSection(),
+      );
+      if (!resolved || displayRow === resolved.sectionStart) return undefined;
+      return (
+        resolved.section.startLineIndex + displayRow - resolved.sectionStart - 1
+      );
+    }
+
+    const annotated = this.getAnnotatedRows(contentWidth)[displayRow];
+    if (!annotated) return undefined;
+    if (annotated.kind === "diff") return annotated.lineIndex;
+    if (annotated.kind !== "split") return undefined;
+
+    if (annotated.splitRow.kind === "full") {
+      return annotated.splitRow.cell.index;
+    }
+    const { separatorWidth, leftWidth } =
+      this.getSplitColumnWidths(contentWidth);
+    if (localX < leftWidth) return annotated.splitRow.left?.index;
+    if (localX >= leftWidth + separatorWidth) {
+      return annotated.splitRow.right?.index;
+    }
+    return undefined;
+  }
+
   private handleActiveInputMode(data: string): boolean {
     if (this.helpVisible) {
       if (data === "h" || matchesKey(data, "escape")) this.toggleHelp();
@@ -510,8 +649,18 @@ export class ReviewComponent {
     if (comments.length > 0) this.done({ action: "submit", comments });
   }
 
+  private syncEditorFocus(): void {
+    // Containers wrapping an Editor must forward focus, otherwise Pi cannot
+    // place the terminal cursor and CJK IME candidates show up in the wrong spot.
+    const editorFocused = this.focused && (this.editMode || this.askInputMode);
+    if (this.editor.focused === editorFocused) return;
+    this.editor.focused = editorFocused;
+    this.invalidateAnnotatedRows();
+  }
+
   render(width: number): string[] {
     const viewportHeight = this.getContentHeight();
+    this.syncEditorFocus();
     const selectedLine = this.lines[this.selected];
     const workspaceSummary = this.getWorkspaceCommentSummary?.(this.comments);
     const output: string[] = [];
@@ -530,7 +679,7 @@ export class ReviewComponent {
     const bodyRows = this.renderAnnotatedDiffRows(contentWidth, viewportHeight);
     const sidebarRows =
       sidebarWidth > 0
-        ? this.renderFileSidebar(sidebarWidth, viewportHeight)
+        ? this.renderFileSidebar(sidebarWidth, viewportHeight, contentWidth)
         : undefined;
 
     for (let index = 0; index < viewportHeight; index++) {
@@ -1280,24 +1429,77 @@ export class ReviewComponent {
     return Math.max(20, Math.floor(width * 0.25));
   }
 
-  private renderFileSidebar(width: number, height: number): string[] {
+  private getSectionAtDisplayRow(
+    displayRow: number,
+    contentWidth: number,
+  ): ReviewFileSection | undefined {
+    if (this.canRenderLazyUnifiedRows()) {
+      return this.resolveLazyUnifiedSectionAtRow(
+        displayRow,
+        this.getFocusedFileSection(),
+      )?.section;
+    }
+
+    // Every rendered row sits under its file's header, so walking up finds the
+    // owning file even for inline boxes (comments, drafts, explanations).
+    const rows = this.getAnnotatedRows(contentWidth);
+    for (let row = displayRow; row >= 0; row--) {
+      const annotated = rows[row];
+      if (annotated?.kind === "file-header") return annotated.file;
+    }
+    return undefined;
+  }
+
+  private getSidebarCurrentSection(
+    height: number,
+    contentWidth: number,
+  ): ReviewFileSection | undefined {
+    const selectedSection = this.getCurrentFileSection();
+    const lastRow = this.scrollTop + Math.max(0, height) - 1;
+    let topSection: ReviewFileSection | undefined;
+    for (let displayRow = this.scrollTop; displayRow <= lastRow; displayRow++) {
+      const section = this.getSectionAtDisplayRow(displayRow, contentWidth);
+      if (!section) continue;
+      if (section === selectedSection) return selectedSection;
+      topSection ??= section;
+    }
+    return topSection ?? selectedSection;
+  }
+
+  private getFileSidebarScrollTop(
+    section: ReviewFileSection | undefined,
+    height: number,
+  ): number {
     const entries = this.fileSidebar.rows;
-    const current = this.getCurrentFileSection()?.filePath;
     const currentSectionIndex = Math.max(
       0,
-      this.fileIndex.sectionIndexByLine[this.selected] ?? 0,
+      section == null
+        ? -1
+        : (this.fileIndex.sectionIndexByLine[section.startLineIndex] ?? -1),
     );
     const currentRowIndex =
       this.fileSidebar.rowIndexBySectionIndex[currentSectionIndex] ?? 0;
     const visibleHeight = Math.max(0, height);
     const maxScrollTop = Math.max(0, entries.length - visibleHeight);
-    const scrollTop = Math.max(
+    return Math.max(
       0,
       Math.min(
         Math.max(0, currentRowIndex - Math.floor(visibleHeight / 2)),
         maxScrollTop,
       ),
     );
+  }
+
+  private renderFileSidebar(
+    width: number,
+    height: number,
+    contentWidth: number,
+  ): string[] {
+    const entries = this.fileSidebar.rows;
+    const currentSection = this.getSidebarCurrentSection(height, contentWidth);
+    const current = currentSection?.filePath;
+    const visibleHeight = Math.max(0, height);
+    const scrollTop = this.getFileSidebarScrollTop(currentSection, height);
 
     const rows: string[] = [];
 
@@ -1485,9 +1687,7 @@ export class ReviewComponent {
       );
     }
 
-    const separatorWidth = 3;
-    const leftWidth = Math.max(10, Math.floor((width - separatorWidth) / 2));
-    const rightWidth = Math.max(10, width - leftWidth - separatorWidth);
+    const { leftWidth, rightWidth } = this.getSplitColumnWidths(width);
     const left = splitRow.left
       ? this.renderSplitDiffCell(splitRow.left, leftWidth, "left", segmentIndex)
       : " ".repeat(leftWidth);
@@ -1505,6 +1705,17 @@ export class ReviewComponent {
     );
   }
 
+  private getSplitColumnWidths(width: number): {
+    separatorWidth: number;
+    leftWidth: number;
+    rightWidth: number;
+  } {
+    const separatorWidth = 3;
+    const leftWidth = Math.max(10, Math.floor((width - separatorWidth) / 2));
+    const rightWidth = Math.max(10, width - leftWidth - separatorWidth);
+    return { separatorWidth, leftWidth, rightWidth };
+  }
+
   private getDiffRowSegmentCount(
     line: ReviewLine,
     index: number,
@@ -1518,9 +1729,7 @@ export class ReviewComponent {
       return this.getDiffRowSegmentCount(row.cell.line, row.cell.index, width);
     }
 
-    const separatorWidth = 3;
-    const leftWidth = Math.max(10, Math.floor((width - separatorWidth) / 2));
-    const rightWidth = Math.max(10, width - leftWidth - separatorWidth);
+    const { leftWidth, rightWidth } = this.getSplitColumnWidths(width);
     return Math.max(
       row.left
         ? this.getSplitDiffCellSegments(row.left, leftWidth, "left").length
@@ -1677,9 +1886,7 @@ export class ReviewComponent {
 
   private getContentHeight(): number {
     const terminalRows = this.tui.terminal?.rows ?? 24;
-    const headerHeight = 3;
-    const footerHeight = 2;
-    return Math.max(6, terminalRows - headerHeight - footerHeight);
+    return Math.max(6, terminalRows - HOST_CHROME_HEIGHT);
   }
 
   invalidate(): void {
@@ -1753,6 +1960,7 @@ export class ReviewComponent {
       previousLine?.newLineNumber,
       previousLine?.oldLineNumber,
     );
+    this.followSelectionScroll = true;
     this.navigation = new ReviewNavigationState(
       this.lines.length,
       restoredIndex,
@@ -1804,6 +2012,7 @@ export class ReviewComponent {
     this.clearAsk();
     this.askScope = scope;
     this.askAnchorIndex = this.selected;
+    this.followSelectionScroll = true;
     this.askInputMode = true;
     this.inlineAnnotationsVisible = true;
     this.editor.setText("");
@@ -1835,6 +2044,7 @@ export class ReviewComponent {
   private move(delta: number): void {
     const bounds = this.getNavigationBounds();
     if (!bounds || !this.navigation.move(delta, bounds)) return;
+    this.followSelectionScroll = true;
     this.tui.requestRender();
   }
 
@@ -1845,6 +2055,7 @@ export class ReviewComponent {
       boundary === "start" ? bounds.start : bounds.end,
     );
     if (!result.changed) return;
+    this.followSelectionScroll = true;
     this.tui.requestRender();
   }
 
@@ -1860,12 +2071,27 @@ export class ReviewComponent {
           : files.length - 1;
     const next = files[nextIndex];
     if (!next) return;
-    if (this.focusedFilePath && this.focusedFilePath !== next.filePath) {
-      this.focusedFilePath = next.filePath;
+    this.selectFileSection(next);
+  }
+
+  // A directory row selects its first file, so every sidebar row is clickable.
+  private getSidebarFileAtRow(rowIndex: number): ReviewFileSection | undefined {
+    const rows = this.fileSidebar.rows;
+    const entry = rows[rowIndex];
+    if (entry?.kind === "file") return entry.file;
+    if (entry?.kind !== "dir") return undefined;
+    const next = rows[rowIndex + 1];
+    return next?.kind === "file" ? next.file : undefined;
+  }
+
+  private selectFileSection(section: ReviewFileSection): void {
+    if (this.focusedFilePath && this.focusedFilePath !== section.filePath) {
+      this.focusedFilePath = section.filePath;
       this.invalidateHighlightsForVisibilityChange();
       this.invalidateAnnotatedRows();
     }
-    this.navigation.jumpToIndex(next.firstCommentableLineIndex);
+    this.followSelectionScroll = true;
+    this.navigation.jumpToIndex(section.firstCommentableLineIndex);
     this.tui.requestRender();
   }
 
@@ -1875,6 +2101,7 @@ export class ReviewComponent {
     this.focusedFilePath =
       this.focusedFilePath === current.filePath ? undefined : current.filePath;
     this.focusModeEnabled = this.focusedFilePath != null;
+    this.followSelectionScroll = true;
     this.ensureSelectedVisible();
     this.invalidateHighlightsForVisibilityChange();
     this.invalidateAnnotatedRows();
@@ -1889,11 +2116,13 @@ export class ReviewComponent {
 
   private toggleDiffRenderMode(): void {
     this.navigation.toggleDiffRenderMode();
+    this.followSelectionScroll = true;
     this.tui.requestRender(true);
   }
 
   private toggleLineWrap(): void {
     this.navigation.toggleLineWrap();
+    this.followSelectionScroll = true;
     this.invalidateAnnotatedRows();
     this.tui.requestRender(true);
   }
@@ -1936,6 +2165,7 @@ export class ReviewComponent {
     }
 
     this.invalidateAnnotatedRows();
+    this.followSelectionScroll = true;
     this.tui.requestRender(true);
   }
 
@@ -1947,6 +2177,7 @@ export class ReviewComponent {
   private extendSelection(delta: number): void {
     const bounds = this.getNavigationBounds();
     if (!bounds || !this.navigation.extendSelection(delta, bounds)) return;
+    this.followSelectionScroll = true;
     this.tui.requestRender();
   }
 
@@ -2074,6 +2305,7 @@ export class ReviewComponent {
     while (index >= 0 && index < this.lines.length) {
       if (this.isLineVisible(index) && this.lines[index]?.kind === "hunk") {
         this.selected = index;
+        this.followSelectionScroll = true;
         this.tui.requestRender();
         return;
       }
@@ -2119,6 +2351,7 @@ export class ReviewComponent {
     if (startLine.filePath !== endLine.filePath) return;
 
     const existing = this.getCommentForSelection(selection);
+    this.followSelectionScroll = true;
     this.inlineAnnotationsVisible = true;
     this.hideInlineExplanation();
     this.editMode = true;
@@ -2147,6 +2380,7 @@ export class ReviewComponent {
   private handleSearchInput(data: string): void {
     const result = this.search.handleInput(data, this.selected);
     if (result.selected != null) this.selected = result.selected;
+    this.followSelectionScroll = true;
     this.tui.requestRender();
   }
 
@@ -2158,6 +2392,7 @@ export class ReviewComponent {
   private jumpSearch(direction: 1 | -1): void {
     const result = this.search.jump(direction, this.selected);
     if (result.selected != null) this.selected = result.selected;
+    this.followSelectionScroll = true;
     this.tui.requestRender();
   }
 
@@ -2230,9 +2465,13 @@ export class ReviewComponent {
   }
 
   private ensureScroll(viewportHeight: number, width: number): void {
+    // Passing the current scrollTop as the target row keeps the wheel position
+    // and only clamps it; navigation.ensureScroll already clamps.
     this.navigation.ensureScroll(
       viewportHeight,
-      this.getScrollTargetDisplayRow(width),
+      this.followSelectionScroll
+        ? this.getScrollTargetDisplayRow(width)
+        : this.scrollTop,
       this.getDisplayRowCount(width),
     );
   }

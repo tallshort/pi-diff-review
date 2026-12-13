@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { CURSOR_MARKER, type TuiMouseEvent } from "@earendil-works/pi-tui";
 import { ReviewComponent } from "../../src/review/component.ts";
 import {
   buildCommentFromSelection,
@@ -15,6 +16,22 @@ import type {
   ReviewTui,
 } from "../../src/review/types.ts";
 
+function mouseEvent(
+  overrides: Partial<TuiMouseEvent> & Pick<TuiMouseEvent, "type" | "x" | "y">,
+): TuiMouseEvent {
+  return {
+    button: overrides.type === "wheel" ? "none" : "left",
+    screenX: overrides.x,
+    screenY: overrides.y,
+    width: 100,
+    height: 24,
+    shift: false,
+    alt: false,
+    ctrl: false,
+    ...(overrides.type === "click" ? { clickCount: 1 } : {}),
+    ...overrides,
+  };
+}
 function buildLines(count: number): ReviewLine[] {
   return Array.from({ length: count }, (_, index) => ({
     id: `line-${index}`,
@@ -81,6 +98,27 @@ function buildMultiFileLines(): ReviewLine[] {
       hunkLabel: "@@ -1 +1 @@",
     },
   ];
+}
+
+// Sidebar entry drawn at viewport row `row` for the current 100x24 render.
+function sidebarRowAt(component: ReviewComponent, row: number) {
+  const height = (component as any).getContentHeight();
+  const section = (component as any).getSidebarCurrentSection(height, 75);
+  const scrollTop = (component as any).getFileSidebarScrollTop(section, height);
+  return (component as any).fileSidebar.rows[scrollTop + row];
+}
+
+function buildManyFiles(count: number): ReviewLine[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `f-${index}`,
+    kind: "context",
+    text: ` line ${index}`,
+    filePath: `file-${index}.ts`,
+    oldLineNumber: 1,
+    newLineNumber: 1,
+    commentable: true,
+    hunkLabel: "@@ -1 +1 @@",
+  }));
 }
 
 function createComponent(
@@ -175,10 +213,11 @@ describe("ReviewComponent", () => {
 
   it("supports PgUp and PgDown in the diff view", () => {
     const component = createComponent(buildLines(40));
+    const page = Math.floor((component as any).getContentHeight() / 2);
 
     (component as any).selected = 10;
     component.handleInput("\x1b[5~");
-    assert.equal((component as any).selected, 1);
+    assert.equal((component as any).selected, 10 - page);
 
     component.handleInput("\x1b[6~");
     assert.equal((component as any).selected, 10);
@@ -199,7 +238,7 @@ describe("ReviewComponent", () => {
     component.handleInput("k");
     assert.equal(state.selected, 10);
     component.handleInput("\x1b[6~");
-    assert.equal(state.selected, 19);
+    assert.equal(state.selected, 10 + Math.floor(state.getContentHeight() / 2));
     component.handleInput("g");
     assert.equal(state.selected, 0);
     component.handleInput("J");
@@ -865,12 +904,14 @@ describe("ReviewComponent", () => {
     const component = createComponent(lines);
 
     const narrowSidebar = (component as any)
-      .renderFileSidebar(24, 2)
+      .renderFileSidebar(24, 2, 76)
       .join("\n");
     assert.match(narrowSidebar, /^…\/nested\/nested\/nested\/\s*$/m);
     assert.match(narrowSidebar, /^  file\.ts\s+\+0 -0 \*$/m);
 
-    const wideSidebar = (component as any).renderFileSidebar(60, 2).join("\n");
+    const wideSidebar = (component as any)
+      .renderFileSidebar(60, 2, 40)
+      .join("\n");
     assert.match(
       wideSidebar,
       /^…\/nested\/nested\/nested\/nested\/nested\/nested\/nested\/nested\/\s*$/m,
@@ -882,7 +923,7 @@ describe("ReviewComponent", () => {
       filePath: "src/very-long-component-filename.tsx",
     }));
     const longNameSidebar = (createComponent(longNameLines) as any)
-      .renderFileSidebar(24, 2)
+      .renderFileSidebar(24, 2, 76)
       .join("\n");
     assert.match(longNameSidebar, /^  very-long-com.*….* \+0 -0 \*$/m);
     assert.doesNotMatch(longNameSidebar, /\.\.\./);
@@ -1005,5 +1046,668 @@ describe("ReviewComponent", () => {
     component.handleInput("r");
     assert.equal((component as any).focusedFilePath, "src/a.ts");
     component.dispose();
+  });
+
+  it("switches files when clicking the left sidebar, with dir headers selecting their first file", () => {
+    const component = createComponent(buildMultiFileLines());
+    component.render(100);
+
+    // Row 0 is the "src/" header (bodyRow 0 => y = 1): it selects a.ts.
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 5, y: 1 })),
+      { handled: true },
+    );
+    assert.equal((component as any).focusedFilePath, "src/a.ts");
+    assert.equal(
+      (component as any).lines[(component as any).selected].filePath,
+      "src/a.ts",
+    );
+
+    // Row 2 in sidebar is "b.ts" (bodyRow 2 => y = 3)
+    const result = component.handleMouse(
+      mouseEvent({ type: "click", x: 5, y: 3 }),
+    );
+    assert.deepEqual(result, { handled: true });
+    assert.equal((component as any).focusedFilePath, "src/b.ts");
+    const output = component.render(100).join("\n");
+    assert.match(output, /beta/);
+    assert.doesNotMatch(output, /alpha/);
+  });
+
+  it("switches files when clicking a file entry in a scrolled sidebar", () => {
+    const lines = buildManyFiles(30);
+    const component = createComponent(lines);
+    // Select file-20 so the sidebar scrolls down
+    component.handleInput("f"); // unfocus
+    (component as any).navigation.jumpToIndex(20);
+    component.render(100);
+
+    const targetFile = sidebarRowAt(component, 2);
+    assert.equal(targetFile.kind, "file");
+
+    const result = component.handleMouse(
+      mouseEvent({ type: "click", x: 5, y: 3 }),
+    );
+    assert.deepEqual(result, { handled: true });
+    assert.equal(
+      (component as any).selected,
+      targetFile.file.firstCommentableLineIndex,
+    );
+  });
+
+  it("keeps sidebar clicks on the drawn file after wheel scrolling the sidebar", () => {
+    const lines = buildManyFiles(30);
+    const component = createComponent(lines);
+    component.handleInput("f"); // leave focus mode so every file is listed
+    component.render(100);
+
+    // Wheel down so file-0 leaves the viewport; the sidebar follows it.
+    component.handleMouse(
+      mouseEvent({ type: "wheel", x: 40, y: 5, wheelDelta: 20 }),
+    );
+    component.render(100);
+
+    const drawnRow = sidebarRowAt(component, 2);
+    assert.equal(drawnRow.kind, "file");
+
+    // Clicking the row that is drawn there must select that same file.
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 5, y: 3 })),
+      { handled: true },
+    );
+    assert.equal(
+      (component as any).selected,
+      drawnRow.file.firstCommentableLineIndex,
+    );
+  });
+
+  it("keeps the sidebar on the owning file when an inline explanation fills the viewport", async () => {
+    const lines: ReviewLine[] = [
+      ...Array.from({ length: 20 }, (_, index) => ({
+        id: `a${index}`,
+        kind: "context" as const,
+        text: ` alpha ${index}`,
+        filePath: "a.ts",
+        oldLineNumber: index + 1,
+        newLineNumber: index + 1,
+        commentable: true,
+        hunkLabel: "@@ -1,20 +1,20 @@",
+      })),
+      {
+        id: "b-meta",
+        kind: "meta",
+        text: "diff --git a/b.ts b/b.ts",
+        filePath: "b.ts",
+        commentable: false,
+      },
+      {
+        id: "b-hunk",
+        kind: "hunk",
+        text: "@@ -1 +1 @@",
+        filePath: "b.ts",
+        commentable: false,
+        hunkLabel: "@@ -1 +1 @@",
+      },
+      ...Array.from({ length: 25 }, (_, index) => ({
+        id: `b${index}`,
+        kind: "context" as const,
+        text: ` beta ${index}`,
+        filePath: "b.ts",
+        oldLineNumber: index + 1,
+        newLineNumber: index + 1,
+        commentable: true,
+        hunkLabel: "@@ -1,25 +1,25 @@",
+      })),
+    ];
+    const component = createComponent(lines, {
+      explainer: {
+        // Tall enough that the inline box covers the whole 19-row viewport.
+        explain: () =>
+          Promise.resolve(
+            Array.from({ length: 30 }, (_, index) => `line ${index}`).join(
+              "\n",
+            ),
+          ),
+      },
+    });
+    component.handleInput("f"); // leave focus mode: non-lazy rendering path
+
+    // Open the explanation for the last line of a.ts, then jump into b.ts.
+    (component as any).navigation.jumpToIndex(19);
+    component.handleInput("?");
+    component.handleInput("]");
+    await new Promise((resolve) => setTimeout(resolve, 0)); // let the explanation finish
+    component.render(100);
+    assert.equal((component as any).getCurrentFileSection()?.filePath, "b.ts");
+
+    const rows = (component as any).getAnnotatedRows(75) as Array<{
+      kind: string;
+    }>;
+    const explanationRow = rows.findIndex((row) => row.kind === "explanation");
+    assert.ok(explanationRow > 0);
+
+    // Wheel until the explanation box is the top row. The wheel path is what
+    // detaches the viewport from the cursor; setting scrollTop directly would be
+    // undone by the selection follow on the next render.
+    const delta = explanationRow - (component as any).scrollTop;
+    assert.notEqual(delta, 0);
+    component.handleMouse(
+      mouseEvent({ type: "wheel", x: 40, y: 5, wheelDelta: delta }),
+    );
+    component.render(100);
+    assert.equal((component as any).scrollTop, explanationRow);
+    assert.equal(
+      ((component as any).getAnnotatedRows(75) as Array<{ kind: string }>)[
+        explanationRow
+      ]?.kind,
+      "explanation",
+    );
+
+    // The box belongs to a.ts, so a.ts must own the highlight, not the file
+    // whose rows happen to follow it.
+    assert.equal(
+      (component as any).getSidebarCurrentSection(
+        (component as any).getContentHeight(),
+        75,
+      )?.filePath,
+      "a.ts",
+    );
+  });
+
+  it("scrolls with wheel without snapping back on redraw, help, sidebar toggle, or unbound keys", () => {
+    const component = createComponent(buildLines(60));
+    component.render(100);
+    assert.equal((component as any).scrollTop, 0);
+
+    const wheelDown = component.handleMouse(
+      mouseEvent({ type: "wheel", x: 40, y: 5, wheelDelta: 5 }),
+    );
+    assert.deepEqual(wheelDown, { handled: true });
+    assert.equal((component as any).scrollTop, 5);
+
+    component.render(100);
+    assert.equal((component as any).scrollTop, 5);
+
+    // Toggling help, sidebar, or pressing an unbound key must preserve wheel scrollTop.
+    component.handleInput("h");
+    component.render(100);
+    assert.equal((component as any).scrollTop, 5);
+    component.handleInput("h");
+    component.handleInput("t");
+    component.render(100);
+    assert.equal((component as any).scrollTop, 5);
+    component.handleInput("t"); // restore sidebar before testing sidebar wheel
+    component.handleInput(" ");
+    component.render(100);
+    assert.equal((component as any).scrollTop, 5);
+
+    // Wheel over the sidebar consumes the event without scrolling the diff.
+    assert.deepEqual(
+      component.handleMouse(
+        mouseEvent({ type: "wheel", x: 5, y: 5, wheelDelta: 5 }),
+      ),
+      { handled: true, render: false },
+    );
+    assert.equal((component as any).scrollTop, 5);
+
+    // Wheel at boundary still consumes the event so it does not leak to Pi's transcript.
+    assert.deepEqual(
+      component.handleMouse(
+        mouseEvent({ type: "wheel", x: 40, y: 5, wheelDelta: -100 }),
+      ),
+      { handled: true },
+    );
+    assert.equal((component as any).scrollTop, 0);
+
+    assert.deepEqual(
+      component.handleMouse(
+        mouseEvent({ type: "wheel", x: 40, y: 5, wheelDelta: -1 }),
+      ),
+      { handled: true, render: false },
+    );
+  });
+
+  it("leaves press, drag, release, and right-click unhandled for terminal selection", () => {
+    const component = createComponent(buildLines(20));
+    component.render(100);
+
+    for (const type of ["press", "drag", "release"] as const) {
+      assert.equal(
+        component.handleMouse(mouseEvent({ type, x: 40, y: 3 })),
+        undefined,
+      );
+    }
+    assert.equal(
+      component.handleMouse(
+        mouseEvent({ type: "click", button: "right", x: 40, y: 3 }),
+      ),
+      undefined,
+    );
+  });
+
+  it("blocks mouse clicks and wheel events during help, edit, ask, and search modes", () => {
+    const component = createComponent(buildLines(20), {
+      explainer: { explain: () => Promise.resolve("ok") },
+    });
+    component.render(100);
+
+    // Help mode
+    component.handleInput("h");
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 40, y: 4 })),
+      { handled: true, render: false },
+    );
+    assert.deepEqual(
+      component.handleMouse(
+        mouseEvent({ type: "wheel", x: 40, y: 4, wheelDelta: 2 }),
+      ),
+      { handled: true, render: false },
+    );
+    component.handleInput("h");
+
+    // Search mode
+    component.handleInput("/");
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 40, y: 4 })),
+      { handled: true, render: false },
+    );
+    assert.equal((component as any).editMode, false);
+    component.handleInput("\x1b"); // Esc exits search mode
+
+    // Ask mode
+    component.handleInput("a");
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 40, y: 4 })),
+      { handled: true, render: false },
+    );
+    assert.equal((component as any).editMode, false);
+    component.handleInput("\x1b");
+
+    // Edit mode
+    component.handleInput("c");
+    assert.deepEqual(
+      component.handleMouse(
+        mouseEvent({ type: "wheel", x: 40, y: 4, wheelDelta: 2 }),
+      ),
+      { handled: true, render: false },
+    );
+  });
+
+  it("selects the clicked diff line without opening the comment editor, including after wheel scroll", () => {
+    const component = createComponent(buildLines(40));
+    component.render(100);
+
+    component.handleMouse(
+      mouseEvent({ type: "wheel", x: 40, y: 5, wheelDelta: 10 }),
+    );
+    // scrollTop = 10, bodyRow 3 (y=4) => displayRow 13 => lineIndex 12
+    const clickResult = component.handleMouse(
+      mouseEvent({ type: "click", x: 35, y: 4 }),
+    );
+
+    assert.deepEqual(clickResult, { handled: true });
+    assert.equal((component as any).selected, 12);
+    assert.equal((component as any).editMode, false);
+    assert.equal((component as any).comments.size, 0);
+    const output = component.render(100).join("\n");
+    assert.doesNotMatch(output, /Draft note/);
+  });
+
+  it("selects non-commentable lines on click without opening the comment editor", () => {
+    const lines = buildLines(6);
+    lines[2] = { ...lines[2]!, kind: "hunk", commentable: false };
+    const component = createComponent(lines);
+    component.render(100);
+
+    // bodyRow 0 = file header, bodyRow 1 = line 0, bodyRow 3 = hunk line 2
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 35, y: 4 })),
+      { handled: true },
+    );
+    assert.equal((component as any).selected, 2);
+    assert.equal((component as any).editMode, false);
+  });
+
+  it("selects the right line when clicking a wrapped segment", () => {
+    const lines = buildLines(6);
+    lines[1] = { ...lines[1]!, text: ` ${"x".repeat(300)}` };
+    const component = createComponent(lines);
+    component.handleInput("w"); // wrap long lines: one line now spans several display rows
+    component.render(100);
+
+    const rows = (component as any).getAnnotatedRows(75) as Array<{
+      kind: string;
+      lineIndex?: number;
+    }>;
+    const segments = rows
+      .map((row, displayRow) => ({ row, displayRow }))
+      .filter(({ row }) => row.kind === "diff" && row.lineIndex === 1);
+    assert.ok(segments.length >= 3);
+    const secondSegment = segments[1]!;
+
+    // y = display row + 1 because row 0 is the status line.
+    assert.deepEqual(
+      component.handleMouse(
+        mouseEvent({ type: "click", x: 35, y: secondSegment.displayRow + 1 }),
+      ),
+      { handled: true },
+    );
+    assert.equal((component as any).selected, 1);
+  });
+
+  it("selects the clicked line in a second section of a multi-section focused file", () => {
+    const lines: ReviewLine[] = [
+      {
+        id: "a1-line",
+        kind: "context",
+        text: " first",
+        filePath: "src/a.ts",
+        oldLineNumber: 1,
+        newLineNumber: 1,
+        commentable: true,
+        hunkLabel: "@@ -1 +1 @@",
+      },
+      {
+        id: "b-line",
+        kind: "context",
+        text: " middle",
+        filePath: "src/b.ts",
+        oldLineNumber: 1,
+        newLineNumber: 1,
+        commentable: true,
+        hunkLabel: "@@ -1 +1 @@",
+      },
+      {
+        id: "a2-line",
+        kind: "context",
+        text: " second",
+        filePath: "src/a.ts",
+        oldLineNumber: 10,
+        newLineNumber: 10,
+        commentable: true,
+        hunkLabel: "@@ -10 +10 @@",
+      },
+    ];
+    const component = createComponent(lines);
+    component.render(100);
+
+    // bodyRow 0 = file-header, bodyRow 1 = a1-line (idx 0), bodyRow 2 = file-header, bodyRow 3 = a2-line (idx 2)
+    const clickResult = component.handleMouse(
+      mouseEvent({ type: "click", x: 35, y: 4 }),
+    );
+    assert.deepEqual(clickResult, { handled: true });
+    assert.equal((component as any).selected, 2);
+    assert.equal((component as any).editMode, false);
+  });
+
+  it("tracks the on-screen file in split diff mode", () => {
+    const component = createComponent(buildManyFiles(30));
+    component.handleInput("f"); // leave focus mode so the sidebar lists every file
+    component.handleInput("v"); // split diff mode renders split rows, not diff rows
+    component.render(100);
+
+    const rows = (component as any).getAnnotatedRows(75) as Array<{
+      kind: string;
+      file?: { filePath: string };
+    }>;
+    const splitRow = rows.findIndex(
+      (row, index) => index > 5 && row.kind === "split",
+    );
+    assert.ok(splitRow > 0);
+    const owningHeader = rows
+      .slice(0, splitRow)
+      .reverse()
+      .find((row) => row.kind === "file-header");
+    assert.ok(owningHeader?.file);
+
+    // Wheel so a split row sits at the top of the viewport: the sidebar must
+    // walk up to that row's file header, not fall back to the selected file.
+    const delta = splitRow - (component as any).scrollTop;
+    assert.notEqual(delta, 0);
+    component.handleMouse(
+      mouseEvent({ type: "wheel", x: 40, y: 5, wheelDelta: delta }),
+    );
+    component.render(100);
+    assert.equal((component as any).scrollTop, splitRow);
+    assert.equal(
+      (component as any).getSidebarCurrentSection(
+        (component as any).getContentHeight(),
+        75,
+      )?.filePath,
+      owningHeader!.file!.filePath,
+    );
+
+    // Clicking the sidebar row drawn under the cursor still opens that file.
+    const drawnRow = sidebarRowAt(component, 2);
+    assert.equal(drawnRow.kind, "file");
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 5, y: 3 })),
+      { handled: true },
+    );
+    assert.equal(
+      (component as any).selected,
+      drawnRow.file.firstCommentableLineIndex,
+    );
+  });
+
+  it("selects the clicked side and ignores the divider in split diff mode", () => {
+    const lines: ReviewLine[] = [
+      {
+        id: "meta",
+        kind: "meta",
+        text: "diff --git a/a.ts b/a.ts",
+        filePath: "src/a.ts",
+        commentable: false,
+      },
+      {
+        id: "hunk",
+        kind: "hunk",
+        text: "@@ -1 +1 @@",
+        filePath: "src/a.ts",
+        commentable: false,
+        hunkLabel: "@@ -1 +1 @@",
+      },
+      {
+        id: "rem",
+        kind: "remove",
+        text: "-old",
+        filePath: "src/a.ts",
+        oldLineNumber: 1,
+        commentable: true,
+        hunkLabel: "@@ -1 +1 @@",
+      },
+      {
+        id: "add",
+        kind: "add",
+        text: "+new",
+        filePath: "src/a.ts",
+        newLineNumber: 1,
+        commentable: true,
+        hunkLabel: "@@ -1 +1 @@",
+      },
+    ];
+    const component = createComponent(lines);
+    component.handleInput("v"); // switch to split mode
+    component.render(100);
+
+    // bodyRow 0 = file-header, bodyRow 1 = meta (full), bodyRow 2 = hunk (full), bodyRow 3 = split(rem | add)
+    // sidebarWidth=25, contentWidth=75, leftWidth=36, divider=[61..63]
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 62, y: 4 })),
+      { handled: true, render: false },
+    );
+    assert.equal((component as any).editMode, false);
+
+    // Click right side (add, index 3)
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 70, y: 4 })),
+      { handled: true },
+    );
+    assert.equal((component as any).selected, 3);
+    assert.equal((component as any).editMode, false);
+
+    // Click left side (rem, index 2)
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 35, y: 4 })),
+      { handled: true },
+    );
+    assert.equal((component as any).selected, 2);
+    assert.equal((component as any).editMode, false);
+  });
+
+  it("keeps the footer inside the host dock so the search prompt stays visible", () => {
+    const component = createComponent(buildLines(20));
+    component.render(100);
+
+    // The footer must fit the rows the fullscreen dock leaves us, otherwise the
+    // last rendered line (the prompt) is the row that gets clipped.
+    const rendered = component.render(100).length;
+    const terminalRows = (component as any).tui.terminal.rows;
+    assert.ok(
+      rendered <= terminalRows - 1,
+      `review rendered ${rendered} lines into ${terminalRows} terminal rows`,
+    );
+
+    component.handleInput("/");
+    component.handleInput("b");
+    assert.match(
+      component.render(100).at(-1)!,
+      /Search: \/b • Enter jump • Esc cancel/,
+    );
+  });
+
+  it("emits the IME cursor marker on the inline editor only while focused", () => {
+    const component = createComponent(buildLines(20));
+    (component as any).focused = true;
+    component.render(100);
+
+    component.handleInput("c");
+    let output = component.render(100);
+    const markerRow = output.findIndex((line) => line.includes(CURSOR_MARKER));
+    assert.ok(markerRow >= 0, "expected a cursor marker while editing");
+    // The marker must sit on the editor box body, next to the fake cursor it positions.
+    assert.ok(output[markerRow]!.includes("│"));
+    assert.ok(output[markerRow]!.includes("\u001b_pi:fc\u0007"));
+
+    component.handleInput("\x1b");
+    output = component.render(100);
+    assert.equal(
+      output.some((line) => line.includes(CURSOR_MARKER)),
+      false,
+    );
+
+    // A dialog that lost focus must not claim the terminal cursor.
+    (component as any).focused = false;
+    component.handleInput("c");
+    output = component.render(100);
+    assert.equal(
+      output.some((line) => line.includes(CURSOR_MARKER)),
+      false,
+    );
+  });
+
+  it("auto-closes an empty inline comment editor on outside click while preserving non-empty drafts", () => {
+    const component = createComponent(buildLines(20));
+    component.render(100);
+
+    // `c` opens the editor on line 0; the editor box renders below it.
+    component.handleInput("c");
+    assert.equal((component as any).editMode, true);
+    component.render(100);
+    const rowFor = (lineIndex: number) =>
+      (
+        (component as any).getAnnotatedRows(75) as Array<{
+          kind: string;
+          lineIndex?: number;
+        }>
+      ).findIndex((row) => row.kind === "diff" && row.lineIndex === lineIndex) +
+      1;
+
+    // Clicking the editor box keeps the empty draft open.
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 35, y: 3 })),
+      { handled: true, render: false },
+    );
+    assert.equal((component as any).selected, 0);
+    assert.equal((component as any).editMode, true);
+
+    // Clicking another diff line selects it and closes the empty draft.
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 35, y: rowFor(2) })),
+      { handled: true },
+    );
+    assert.equal((component as any).selected, 2);
+    assert.equal((component as any).editMode, false);
+
+    // Reopen on line 2 and type; clicking elsewhere must NOT discard the draft.
+    component.handleInput("c");
+    component.handleInput("keep me");
+    assert.equal((component as any).editMode, true);
+    assert.deepEqual(
+      component.handleMouse(mouseEvent({ type: "click", x: 35, y: 2 })),
+      { handled: true, render: false },
+    );
+    assert.equal((component as any).selected, 2);
+    assert.equal((component as any).editMode, true);
+    assert.equal((component as any).editor.getText(), "keep me");
+  });
+
+  it("moves the sidebar highlight to the file visible after wheel scrolling past the selected file", () => {
+    const lines = buildManyFiles(30);
+    const component = createComponent(lines, {
+      theme: {
+        fg: (_token, text) => text,
+        bg: (token, text) => `<bg:${token}>${text}</bg:${token}>`,
+      } as ReviewTheme,
+    });
+    component.handleInput("f"); // leave focus mode so every file is shown
+    component.render(100);
+    assert.equal((component as any).selected, 0);
+
+    const sidebarCurrentPath = () =>
+      (component as any).getSidebarCurrentSection(
+        (component as any).getContentHeight(),
+        75,
+      )?.filePath;
+    assert.equal(sidebarCurrentPath(), "file-0.ts");
+
+    // Wheel down 25 rows: rows 25..43 are visible. Row 25 is file-12's diff line,
+    // so file-0 has scrolled completely off screen and the highlight must move.
+    component.handleMouse(
+      mouseEvent({ type: "wheel", x: 40, y: 5, wheelDelta: 25 }),
+    );
+    component.render(100);
+    assert.equal((component as any).scrollTop, 25);
+    assert.equal(sidebarCurrentPath(), "file-12.ts");
+
+    // The rendered sidebar highlights the file that owns the top visible row.
+    const highlighted = (component as any)
+      .renderFileSidebar(25, (component as any).getContentHeight(), 75)
+      .filter((row: string) => row.includes("<bg:selectedBg>"));
+    assert.equal(highlighted.length, 1);
+    assert.match(highlighted[0], /file-12\.ts/);
+  });
+
+  it("keeps the sidebar highlight on the selected file while its rows stay on screen", () => {
+    const lines = buildManyFiles(30);
+    const component = createComponent(lines);
+    component.handleInput("f");
+    component.render(100);
+
+    (component as any).navigation.jumpToIndex(5);
+    component.handleMouse(
+      mouseEvent({ type: "wheel", x: 40, y: 5, wheelDelta: 2 }),
+    );
+    component.render(100);
+
+    // file-5's row is still inside the viewport, so the highlight stays on it
+    // instead of jumping to the file at the top of the screen.
+    assert.equal(
+      (component as any).getSidebarCurrentSection(
+        (component as any).getContentHeight(),
+        75,
+      )?.filePath,
+      "file-5.ts",
+    );
   });
 });
