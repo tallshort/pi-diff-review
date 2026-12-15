@@ -9,6 +9,7 @@
 - Ctrl+click another diff line to extend the selection to it; `c` then comments on the range. Extending never opens the editor on its own, a click outside the file jumps instead of joining the range, and a range that cannot take a comment says so in the footer. `J`/`K` extend the same way and no longer cross file boundaries; moving the cursor with `j`/`k` collapses the range. Text selection with a plain drag is untouched, so copying diff text still works.
 - Include the selected file and hunk, when available, as reference context for an overall diff comment. The comment still applies to the overall diff unless its text specifies otherwise.
 - Keep the left sidebar highlight and sidebar scroll position on the file that is actually visible: once the selected file's rows scroll completely off screen, the highlight follows the file at the top of the viewport.
+- Limit the file sidebar to 50 columns on wide terminals, leaving more space for the diff.
 
 ### Fixes
 

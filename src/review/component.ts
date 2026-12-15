@@ -1442,7 +1442,7 @@ export class ReviewComponent {
 
   private getFileSidebarWidth(width: number): number {
     if (!this.fileSidebarVisible || width < 60) return 0;
-    return Math.max(20, Math.floor(width * 0.25));
+    return Math.min(50, Math.max(20, Math.floor(width * 0.25)));
   }
 
   private getSectionAtDisplayRow(

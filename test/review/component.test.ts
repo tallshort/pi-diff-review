@@ -887,12 +887,15 @@ describe("ReviewComponent", () => {
     assert.equal((component as any).selected, 5);
   });
 
-  it("sizes the file sidebar as a percentage of the terminal width", () => {
+  it("sizes the file sidebar within its minimum and maximum widths", () => {
     const component = createComponent(buildMultiFileLines());
 
     assert.equal((component as any).getFileSidebarWidth(59), 0);
+    assert.equal((component as any).getFileSidebarWidth(60), 20);
     assert.equal((component as any).getFileSidebarWidth(120), 30);
+    assert.equal((component as any).getFileSidebarWidth(160), 40);
     assert.equal((component as any).getFileSidebarWidth(200), 50);
+    assert.equal((component as any).getFileSidebarWidth(240), 50);
   });
 
   it("groups long paths by directory so filenames stay visible in narrow and wide sidebars", () => {
