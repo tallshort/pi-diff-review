@@ -1,6 +1,6 @@
 {
   "name": "@tallshort/pi-diff-review",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Local diff review TUI extension for pi",
   "license": "MIT",
   "type": "module",
