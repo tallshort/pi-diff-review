@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Require Pi 1.11.0 or newer and preserve leading `@` in `/diff` pathspecs and `/view` paths. Pi now inserts completed paths without the old `@` prefix.
+
 ## 0.3.0 2026-12-17
 
 ### Features & UX

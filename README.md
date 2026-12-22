@@ -24,7 +24,7 @@ Compared to upstream [`cmpadden/pi-diff-review`](https://github.com/cmpadden/pi-
   - Viewport-only lazy unified rendering in both focused and unfocused modes (falls back when a file spans non-contiguous sections).
   - Per-section lazy caching for side-by-side split view (`v`), avoiding full-diff scans across files.
   - `O(1)` boundary-clamped navigation, precomputed file/explanation indexes, cached workspace comment summaries and reviewed counts, preserved syntax highlighting across file switches, and revision-tracked explanation caching.
-- **Untracked files, in-place reload & safety limits**: Parameterless `/diff` and pathspec-only `/diff -- @src/` include non-ignored untracked files by default (`--no-untracked` to exclude, `--untracked` / `--include-untracked` to include explicitly), `r` reloads changes from disk without leaving the review UI, individual file patches cap at 4 MiB, and Git commands time out after 30s.
+- **Untracked files, in-place reload & safety limits**: Parameterless `/diff` and pathspec-only `/diff -- src/` include non-ignored untracked files by default (`--no-untracked` to exclude, `--untracked` / `--include-untracked` to include explicitly), `r` reloads changes from disk without leaving the review UI, individual file patches cap at 4 MiB, and Git commands time out after 30s.
 - **Focused mode defaults & Chinese bracket keys**: Opens directly in focused file mode instead of the all-files view (upstream provides focused mode, `f` toggle, and `[` / `]` switching). This fork makes `Esc` exit directly while focused when no ask prompt, search, or selection is active (instead of clearing focus first), and adds Chinese full-width `【` / `】` aliases for `[` / `]`.
 - **Directory-grouped responsive sidebar**: Scales to 25% of terminal width (20 to 50 columns), groups contiguous files under muted directory headers with 2-space indented filenames, left-truncates deep paths on `/` boundaries (`…/tail/dir/`), uses `…` truncation, and keeps the highlight and scroll position on the visible top file once the selected file scrolls off screen.
 - **Review comment refinements**: `Enter` clears submitted comments from session cache and workspace storage while keeping unsubmitted drafts, overall comments (`C`) include the selected file and hunk as reference context, and `J` / `K` range selection stays within one file (`j` / `k` collapses the range).
@@ -32,7 +32,7 @@ Compared to upstream [`cmpadden/pi-diff-review`](https://github.com/cmpadden/pi-
 
 ## Install
 
-Requires pi 1.7.0 or newer within the 1.x release line. Mouse support (sidebar clicks, diff wheel scrolling, click-to-select) needs Pi fullscreen mode and the component mouse dispatch added in 1.7.0; that is why 1.7.0 is the minimum supported version.
+Requires Pi 1.11.0 or newer within the 1.x release line. Pi 1.11.0 inserts completed file paths without the old `@` prefix; `/diff` and `/view` treat a leading `@` as part of the actual path.
 
 Install from npm:
 
@@ -76,9 +76,9 @@ Review a branch or commit range by passing any `git diff` arguments after `/diff
 Review a single file by using a git pathspec after `--`. Pi path autocomplete works here too:
 
 ```text
-/diff -- @src/index.ts
-/diff --cached -- @src/index.ts
-/diff main...HEAD -- @src/index.ts
+/diff -- src/index.ts
+/diff --cached -- src/index.ts
+/diff main...HEAD -- src/index.ts
 ```
 
 `/diff <git-diff-args>` is passed through to `git diff`, so these examples are equivalent to running `git diff`, `git diff --cached`, and `git diff main...HEAD` locally before opening the review UI.
@@ -88,7 +88,7 @@ Experimental: track reviewed turns while keeping the full overall diff visible:
 ```text
 /diff --turn-based
 /diff --cached --turn-based
-/diff main...HEAD --turn-based -- @src/index.ts
+/diff main...HEAD --turn-based -- src/index.ts
 ```
 
 Press `M` in a turn-based review to toggle the current hunk as reviewed. Later

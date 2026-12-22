@@ -21,15 +21,30 @@ describe("parseViewSource", () => {
     ]);
   });
 
-  it("strips pi @ path prefixes", () => {
-    assert.deepEqual(parseViewSource("@src @'file name.ts'").paths, [
-      "src",
-      "file name.ts",
+  it("preserves literal @ in paths", () => {
+    assert.deepEqual(parseViewSource("@types '@file name.ts'").paths, [
+      "@types",
+      "@file name.ts",
     ]);
   });
 });
 
 describe("resolveViewFiles", () => {
+  it("resolves a literal leading @ instead of a similarly named path", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "pi-diff-review-view-at-"));
+    try {
+      mkdirSync(join(cwd, "@types"));
+      mkdirSync(join(cwd, "types"));
+      writeFileSync(join(cwd, "@types", "global.d.ts"), "correct\n");
+      writeFileSync(join(cwd, "types", "global.d.ts"), "wrong\n");
+      assert.deepEqual(
+        resolveViewFiles(cwd, parseViewSource("@types/global.d.ts")),
+        [join(cwd, "@types", "global.d.ts")],
+      );
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
   it("expands folders and skips binary files", () => {
     const cwd = mkdtempSync(join(tmpdir(), "pi-diff-review-view-"));
     try {

@@ -34,7 +34,7 @@ describe("parseDiffSource", () => {
       args: ["--cached"],
       includeUntracked: true,
     });
-    assert.equal(parseDiffSource("-- @src/index.ts").includeUntracked, true);
+    assert.equal(parseDiffSource("-- src/index.ts").includeUntracked, true);
     assert.equal(
       parseDiffSource("HEAD --include-untracked").includeUntracked,
       true,
@@ -64,15 +64,15 @@ describe("parseDiffSource", () => {
     ]);
   });
 
-  it("strips pi @ path prefixes after --", () => {
+  it("preserves literal @ in pathspecs after --", () => {
     assert.deepEqual(
-      parseDiffSource("main...HEAD -- @src/index.ts @'file name.ts'").args,
-      ["main...HEAD", "--", "src/index.ts", "file name.ts"],
+      parseDiffSource("main...HEAD -- @types/index.ts '@file name.ts'").args,
+      ["main...HEAD", "--", "@types/index.ts", "@file name.ts"],
     );
   });
 
   it("extracts turn-based mode without passing it to git diff", () => {
-    assert.deepEqual(parseDiffSource("--cached --turn-based -- @src/a.ts"), {
+    assert.deepEqual(parseDiffSource("--cached --turn-based -- src/a.ts"), {
       label: "git diff --cached -- src/a.ts with turn-based review overlay",
       promptLabel: "`git diff --cached -- src/a.ts`",
       args: ["--cached", "--", "src/a.ts"],
@@ -94,6 +94,21 @@ describe("parseDiffSource", () => {
 });
 
 describe("getDiff", () => {
+  it("selects a literal leading @ pathspec, not a similarly named path", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "pi-diff-review-at-"));
+    try {
+      execFileSync("git", ["init"], { cwd, stdio: "ignore" });
+      mkdirSync(join(cwd, "@types"));
+      mkdirSync(join(cwd, "types"));
+      writeFileSync(join(cwd, "@types", "global.d.ts"), "correct\n");
+      writeFileSync(join(cwd, "types", "global.d.ts"), "wrong\n");
+      const diff = getDiff(cwd, parseDiffSource("-- @types/global.d.ts"));
+      assert.match(diff, /\+correct/);
+      assert.doesNotMatch(diff, /\+wrong/);
+    } finally {
+      rmSync(cwd, { force: true, recursive: true });
+    }
+  });
   it("returns git diff output", () => {
     const cwd = mkdtempSync(join(tmpdir(), "pi-diff-review-"));
     try {
@@ -138,7 +153,7 @@ describe("getDiff", () => {
       const withoutUntracked = getDiff(cwd, parseDiffSource("--no-untracked"));
       assert.equal(withoutUntracked, "");
 
-      const scopedDiff = getDiff(cwd, parseDiffSource("-- @brand-new.ts"));
+      const scopedDiff = getDiff(cwd, parseDiffSource("-- brand-new.ts"));
       assert.match(scopedDiff, /\+export const x = 1;/);
       assert.doesNotMatch(scopedDiff, /export const y = 2;/);
 

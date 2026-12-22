@@ -26,12 +26,10 @@ export function parseViewSource(args: string): ViewSource {
     throw new Error(message.replace(/in arguments$/, "in /view paths"));
   }
 
-  const normalizedPaths = paths.map(stripPiPathPrefix);
-
   return {
     label: `/view ${trimmed}`,
     promptLabel: `the selected code from /view ${trimmed}`,
-    paths: normalizedPaths,
+    paths,
   };
 }
 
@@ -109,10 +107,6 @@ function* walkDirectory(dir: string): Generator<string> {
       yield entryPath;
     }
   }
-}
-
-function stripPiPathPrefix(path: string): string {
-  return path.startsWith("@") ? path.slice(1) : path;
 }
 
 function isViewableTextFile(path: string): boolean {

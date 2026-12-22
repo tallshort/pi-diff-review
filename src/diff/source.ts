@@ -41,7 +41,7 @@ function parseDiffArgs(input: string): {
     const tokens = tokenizeShellArgs(input);
     const { args, turnBased, untracked } = extractDiffReviewFlags(tokens);
     return {
-      gitArgs: normalizeDiffPathspecs(args),
+      gitArgs: args,
       turnBased,
       untracked,
     };
@@ -95,15 +95,6 @@ function extractDiffReviewFlags(tokens: string[]): {
   }
 
   return { args, turnBased, untracked };
-}
-
-function normalizeDiffPathspecs(args: string[]): string[] {
-  const separatorIndex = args.indexOf("--");
-  if (separatorIndex < 0) return args;
-
-  return args.map((arg, index) =>
-    index > separatorIndex && arg.startsWith("@") ? arg.slice(1) : arg,
-  );
 }
 
 export const DIFF_MAX_BUFFER_BYTES = 128 * 1024 * 1024;
