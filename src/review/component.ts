@@ -24,6 +24,14 @@ import {
   getSelectionKey,
 } from "./comments.ts";
 import {
+  applyAnsiBgToRange,
+  buildIntralineDiffRanges,
+  deriveIntralineBgAnsi,
+  restoreBgAfterReset,
+  stripAndRestoreBgAnsi,
+  type IntralineRange,
+} from "../diff/intraline.ts";
+import {
   buildExplanationScopeIndex,
   ExplanationController,
   type ExplanationScopeIndex,
@@ -92,6 +100,7 @@ const HELP_COMMANDS = [
   ["/", "search diff lines"],
   ["n / N", "jump between search matches"],
   ["J / K", "extend highlighted selection"],
+  ["m", "toggle current file reviewed"],
   ["M", "toggle current hunk reviewed"],
   ["c", "add or edit a line or range comment"],
   ["C", "add or edit an overall diff comment"],
@@ -151,6 +160,8 @@ export class ReviewComponent {
   private unifiedDisplayRowBySection!: number[];
   private readonly multiSectionFilePaths = new Set<string>();
   private reviewedOverlayCount = 0;
+  private readonly reviewedFiles = new Set<string>();
+  private intralineDiffRanges = new Map<number, IntralineRange>();
   private followSelectionScroll = true;
   /** Focusable contract: lets Pi place the terminal cursor for IME candidates. */
   focused = false;
@@ -564,6 +575,9 @@ export class ReviewComponent {
         return true;
       case "s":
         this.toggleInlineAnnotations();
+        return true;
+      case "m":
+        this.toggleCurrentFileReviewed();
         return true;
       case "M":
         this.markCurrentDiffReviewed();
@@ -1539,7 +1553,21 @@ export class ReviewComponent {
       const counts = `${added} ${removed}${countSuffix}`;
       const rightWidth = visibleWidth(counts);
       const leftWidth = Math.max(0, width - rightWidth - 1);
-      const line = `${padToWidth(truncateToWidth(entry.label, leftWidth, "…"), leftWidth)} ${counts}`;
+      const isReviewed = this.reviewedFiles.has(file.filePath);
+      const fileIndent = entry.label.slice(
+        0,
+        entry.label.length - entry.label.trimStart().length,
+      );
+      const fileName = entry.label.slice(fileIndent.length);
+      const availNameWidth = Math.max(
+        0,
+        leftWidth - fileIndent.length - (isReviewed ? 2 : 0),
+      );
+      const displayName = truncateToWidth(fileName, availNameWidth, "…");
+      const label = isReviewed
+        ? `${fileIndent}${this.theme.fg("success", "✓")} ${displayName}`
+        : `${fileIndent}${displayName}`;
+      const line = `${padToWidth(label, leftWidth)} ${counts}`;
       const padded = padToWidth(truncateToWidth(line, width), width);
       rows.push(selected ? this.theme.bg("selectedBg", padded) : padded);
     }
@@ -1846,6 +1874,17 @@ export class ReviewComponent {
     return " ";
   }
 
+  private toggleCurrentFileReviewed(): void {
+    const current = this.getCurrentFileSection();
+    if (!current) return;
+    if (this.reviewedFiles.has(current.filePath)) {
+      this.reviewedFiles.delete(current.filePath);
+    } else {
+      this.reviewedFiles.add(current.filePath);
+    }
+    this.tui.requestRender(true);
+  }
+
   private markCurrentDiffReviewed(): void {
     if (!this.onMarkReviewed) return;
     const range = this.getCurrentHunkRange();
@@ -1939,6 +1978,9 @@ export class ReviewComponent {
     this.reviewedOverlayCount = this.lines.filter(
       (line) => line.reviewedOverlay,
     ).length;
+    this.intralineDiffRanges = buildIntralineDiffRanges(this.lines, (line) =>
+      this.getDisplayText(line),
+    );
     this.multiSectionFilePaths.clear();
     let displayRow = 0;
     const seenFilePaths = new Set<string>();
@@ -1981,6 +2023,12 @@ export class ReviewComponent {
     this.splitRowsBySection.clear();
     this.invalidate();
     this.rebuildLineIndexes();
+    const existingFiles = new Set(
+      this.fileIndex.sections.map((section) => section.filePath),
+    );
+    for (const filePath of this.reviewedFiles) {
+      if (!existingFiles.has(filePath)) this.reviewedFiles.delete(filePath);
+    }
 
     const restoredIndex = this.findRestoredLineIndex(
       previousFilePath,
@@ -2507,7 +2555,7 @@ export class ReviewComponent {
       return this.applyReviewedBackground(styled, width);
     }
     if (index === this.selected || inSelection) {
-      return this.theme.bg("selectedBg", padToWidth(styled, width));
+      return this.applySelectedBackground(styled, width);
     }
     return this.applyDiffBackground(line, styled, width);
   }
@@ -2552,18 +2600,53 @@ export class ReviewComponent {
       return this.applyReviewedBackground(styled, width);
     }
 
-    const padded = padToWidth(styled, width);
-    if (line.kind === "add") {
-      return this.theme.bg("toolSuccessBg", padded);
-    }
-    if (line.kind === "remove") {
-      return this.theme.bg("toolErrorBg", padded);
+    if (line.kind === "add" || line.kind === "remove") {
+      return this.applyLineBackground(
+        line.kind === "add" ? "toolSuccessBg" : "toolErrorBg",
+        styled,
+        width,
+      );
     }
     return styled;
   }
 
   private applyReviewedBackground(styled: string, width: number): string {
-    return `\x1b[48;2;38;68;92m${padToWidth(styled, width)}\x1b[49m`;
+    const reviewedBg = "\x1b[48;2;38;68;92m";
+    return `${reviewedBg}${stripAndRestoreBgAnsi(padToWidth(styled, width), reviewedBg)}\x1b[49m`;
+  }
+
+  private applySelectedBackground(styled: string, width: number): string {
+    const selectedBgAnsi = this.getThemeBgAnsi("selectedBg");
+    const padded = padToWidth(styled, width);
+    return this.theme.bg(
+      "selectedBg",
+      selectedBgAnsi ? stripAndRestoreBgAnsi(padded, selectedBgAnsi) : padded,
+    );
+  }
+
+  private applyLineBackground(
+    token: "toolSuccessBg" | "toolErrorBg",
+    styled: string,
+    width: number,
+  ): string {
+    const baseBgAnsi = this.getThemeBgAnsi(token);
+    const closed =
+      baseBgAnsi && styled.includes("\x1b[48;") ? `${styled}\x1b[49m` : styled;
+    const padded = padToWidth(closed, width);
+    return this.theme.bg(
+      token,
+      baseBgAnsi ? restoreBgAfterReset(padded, baseBgAnsi) : padded,
+    );
+  }
+
+  private getThemeBgAnsi(
+    token: "toolSuccessBg" | "toolErrorBg" | "selectedBg",
+  ): string | undefined {
+    const getter = (this.theme as { getBgAnsi?: (color: string) => string })
+      .getBgAnsi;
+    return typeof getter === "function"
+      ? getter.call(this.theme, token)
+      : undefined;
   }
 
   private renderDiffRowContent(
@@ -2607,6 +2690,25 @@ export class ReviewComponent {
       highlighted = code;
     }
 
+    const intralineRange = this.intralineDiffRanges.get(index);
+    if (
+      intralineRange &&
+      (line.kind === "add" || line.kind === "remove") &&
+      !code.includes("\x1b")
+    ) {
+      const baseBgAnsi = this.getThemeBgAnsi(
+        line.kind === "add" ? "toolSuccessBg" : "toolErrorBg",
+      );
+      const intralineBg = deriveIntralineBgAnsi(baseBgAnsi);
+      if (intralineBg) {
+        highlighted = applyAnsiBgToRange(
+          highlighted,
+          intralineRange.start,
+          intralineRange.end,
+          intralineBg,
+        );
+      }
+    }
     this.highlightedLineCache.set(cacheKey, highlighted);
     return highlighted;
   }
@@ -2654,7 +2756,7 @@ export class ReviewComponent {
       return this.applyReviewedBackground(styled, width);
     }
     if (selected || inSelection) {
-      return this.theme.bg("selectedBg", padToWidth(styled, width));
+      return this.applySelectedBackground(styled, width);
     }
     return this.applyDiffBackground(line, styled, width);
   }

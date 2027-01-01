@@ -953,6 +953,208 @@ describe("ReviewComponent", () => {
     assert.match(output, /<bg:selectedBg>  b\.ts\s+\+0 -0 \*<\/bg:selectedBg>/);
   });
 
+  it("toggles a green reviewed checkmark on the current file in the sidebar with m", () => {
+    const component = createComponent(buildMultiFileLines(), {
+      theme: {
+        fg: (token, text) =>
+          token === "success" ? `\x1b[32m${text}\x1b[39m` : text,
+        bg: (token, text) => `<bg:${token}>${text}</bg:${token}>`,
+      } as ReviewTheme,
+    });
+
+    (component as any).selected = 2;
+    component.handleInput("m");
+    let output = component.render(100).join("\n");
+    assert.match(output, /  \x1b\[32m✓\x1b\[39m a\.ts\s+/);
+    assert.doesNotMatch(output, /  \x1b\[32m✓\x1b\[39m b\.ts\s+/);
+
+    component.handleInput("]");
+    output = component.render(100).join("\n");
+    assert.match(output, /  \x1b\[32m✓\x1b\[39m a\.ts\s+/);
+
+    component.handleInput("[");
+    component.handleInput("m");
+    output = component.render(100).join("\n");
+    assert.doesNotMatch(output, /\x1b\[32m✓\x1b\[39m/);
+  });
+
+  it("renders intraline highlight and restores base background on paired lines", () => {
+    const addBg = "\x1b[48;2;40;60;40m";
+    const removeBg = "\x1b[48;2;60;40;40m";
+    const component = createComponent(
+      [
+        {
+          id: "h1",
+          kind: "hunk",
+          text: "@@ -1 +1 @@",
+          filePath: "src/a.ts",
+          commentable: false,
+          hunkLabel: "@@ -1 +1 @@",
+        },
+        {
+          id: "r1",
+          kind: "remove",
+          text: "-const foo = bar();",
+          filePath: "src/a.ts",
+          oldLineNumber: 1,
+          commentable: true,
+          hunkLabel: "@@ -1 +1 @@",
+        },
+        {
+          id: "a1",
+          kind: "add",
+          text: "+const foo = baz();",
+          filePath: "src/a.ts",
+          newLineNumber: 1,
+          commentable: true,
+          hunkLabel: "@@ -1 +1 @@",
+        },
+      ],
+      {
+        theme: {
+          fg: (_token: string, text: string) => text,
+          bg: (token: string, text: string) =>
+            `<bg:${token}>${text}</bg:${token}>`,
+          getBgAnsi: (token: string) =>
+            token === "toolSuccessBg" ? addBg : removeBg,
+        } as unknown as ReviewTheme,
+      },
+    );
+
+    (component as any).selected = 0;
+    const output = component.render(100).join("\n");
+    assert.match(
+      output,
+      /\x1b\[48;2;87;103;87m[\s\S]*z[\s\S]*\x1b\[48;2;40;60;40m/,
+    );
+    assert.match(
+      output,
+      /\x1b\[48;2;103;87;87m[\s\S]*r[\s\S]*\x1b\[48;2;60;40;40m/,
+    );
+
+    (component as any).selected = 1;
+    const selectedOutput = component.render(100).join("\n");
+    assert.doesNotMatch(selectedOutput, /\x1b\[48;2;103;87;87m/);
+
+    (component as any).lines[1].reviewedOverlay = true;
+    const reviewedOutput = component.render(100).join("\n");
+    assert.doesNotMatch(reviewedOutput, /\x1b\[48;2;103;87;87m/);
+    assert.match(reviewedOutput, /\x1b\[48;2;38;68;92m/);
+  });
+
+  it("closes intraline background before wrap padding and strips compound SGR on reviewed lines", () => {
+    const addBg = "\x1b[48;2;40;60;40m";
+    const removeBg = "\x1b[48;2;60;40;40m";
+    const component = createComponent(
+      [
+        {
+          id: "h1",
+          kind: "hunk",
+          text: "@@ -1 +1 @@",
+          filePath: "src/a.ts",
+          commentable: false,
+          hunkLabel: "@@ -1 +1 @@",
+        },
+        {
+          id: "r1",
+          kind: "remove",
+          text: "-const msg = 'OLD_WORD_ONE OLD_WORD_TWO OLD_WORD_THREE';",
+          filePath: "src/a.ts",
+          oldLineNumber: 1,
+          commentable: true,
+          hunkLabel: "@@ -1 +1 @@",
+        },
+        {
+          id: "a1",
+          kind: "add",
+          text: "+const msg = 'NEW_WORD_ONE NEW_WORD_TWO NEW_WORD_THREE';",
+          filePath: "src/a.ts",
+          newLineNumber: 1,
+          commentable: true,
+          hunkLabel: "@@ -1 +1 @@",
+        },
+      ],
+      {
+        theme: {
+          fg: (_token: string, text: string) => text,
+          bg: (token: string, text: string) =>
+            `<bg:${token}>${text}</bg:${token}>`,
+          getBgAnsi: (token: string) =>
+            token === "toolSuccessBg" ? addBg : removeBg,
+        } as unknown as ReviewTheme,
+      },
+    );
+
+    component.handleInput("w");
+    const wrapped = component.render(52).join("\n");
+    assert.doesNotMatch(wrapped, /\x1b\[48;2;103;87;87m[^\x1b]* {2,}\x1b\[49m/);
+
+    (component as any).lines[1].reviewedOverlay = true;
+    const reviewedWrapped = component.render(52).join("\n");
+    assert.doesNotMatch(reviewedWrapped, /48;2;103;87;87/);
+    assert.match(reviewedWrapped, /\x1b\[48;2;38;68;92m/);
+  });
+
+  it("does not emit trailing 49m reset when theme omits getBgAnsi", () => {
+    const component = createComponent(
+      [
+        {
+          id: "h1",
+          kind: "hunk",
+          text: "@@ -1 +1 @@",
+          filePath: "src/a.ts",
+          commentable: false,
+          hunkLabel: "@@ -1 +1 @@",
+        },
+        {
+          id: "r1",
+          kind: "remove",
+          text: "-const foo = bar();",
+          filePath: "src/a.ts",
+          oldLineNumber: 1,
+          commentable: true,
+          hunkLabel: "@@ -1 +1 @@",
+        },
+        {
+          id: "a1",
+          kind: "add",
+          text: "+const foo = baz();",
+          filePath: "src/a.ts",
+          newLineNumber: 1,
+          commentable: true,
+          hunkLabel: "@@ -1 +1 @@",
+        },
+      ],
+      {
+        theme: {
+          fg: (_token: string, text: string) => text,
+          bg: (token: string, text: string) =>
+            `<bg:${token}>${text}</bg:${token}>`,
+        } as ReviewTheme,
+      },
+    );
+
+    const output = component.render(80).join("\n");
+    assert.doesNotMatch(output, /\x1b\[49m {2,}<\/bg:/);
+  });
+
+  it("prunes deleted files from reviewedFiles on reload", () => {
+    let lines = buildMultiFileLines();
+    const component = createComponent(lines, {
+      onReload: () => ({
+        lines: lines.slice(3),
+        comments: new Map(),
+      }),
+    });
+
+    (component as any).selected = 2;
+    component.handleInput("m");
+    assert.equal((component as any).reviewedFiles.has("src/a.ts"), true);
+
+    component.handleInput("r");
+    assert.equal((component as any).reviewedFiles.has("src/a.ts"), false);
+  });
+
   it("toggles line wrap for long diff lines", () => {
     const component = createComponent([
       {

@@ -18,7 +18,7 @@
 
 Compared to upstream [`cmpadden/pi-diff-review`](https://github.com/cmpadden/pi-diff-review), this fork focuses on cleaner TUI navigation and large-diff responsiveness:
 
-- **Fullscreen mouse navigation & range selection**: In Pi fullscreen mode (`TuiAltScreen`, Pi 1.7.0+), click files or directory headers in the sidebar to switch files, scroll the diff view with the mouse wheel without leaking scroll events to the transcript, click any diff line (including either side in split view) to select it, and `Ctrl+click` within the same file to extend a comment range while keeping plain drag-to-copy intact. Clicking elsewhere closes empty inline comment editors while preserving drafts, and the review UI fits inside the fullscreen dock so the footer and `Search:` prompt are not clipped.
+- **Fullscreen mouse navigation & range selection**: In Pi fullscreen mode (`TuiAltScreen`, Pi 1.11.0+), click files or directory headers in the sidebar to switch files, scroll the diff view with the mouse wheel without leaking scroll events to the transcript, click any diff line (including either side in split view) to select it, and `Ctrl+click` within the same file to extend a comment range while keeping plain drag-to-copy intact. Clicking elsewhere closes empty inline comment editors while preserving drafts, and the review UI fits inside the fullscreen dock so the footer and `Search:` prompt are not clipped.
 - **Large-diff rendering & navigation performance**:
   - Lazy extension loading: registers `/diff` and `/view` synchronously at startup and defers importing the review UI, diff parser, and `@pierre/diffs` until first command invocation.
   - Viewport-only lazy unified rendering in both focused and unfocused modes (falls back when a file spans non-contiguous sections).
@@ -118,6 +118,7 @@ Open one or more files or folders with `/view`:
 - `/diff main...HEAD` reviews changes on the current branch relative to `main`
 - `/diff <git-diff-args>` passes arguments through to `git diff`
 - `/diff --turn-based` enables experimental reviewed-turn overlays with `M`
+- `m` toggles the current file as reviewed with a green `✓` in the file sidebar
 - `h` toggles the command help modal
 - `j/k` or arrow keys to move
 - `g/G` to jump to the top or bottom of the diff
@@ -138,7 +139,7 @@ Open one or more files or folders with `/view`:
 - Optional left sidebar lists files with `+/-` counts and tracks the current file
 - `n/p` to jump hunks
 - `c` to add or edit a comment for the current line or selected range
-- In Pi fullscreen mode (pi-tui 1.7.0+), click a file in the left sidebar to switch files, use the mouse wheel to scroll the diff view, and click a diff line to select it; Ctrl+click another line to extend the selection into a comment range (use `c` to comment on it; ranges stay inside one file, and dragging still selects text for copying); clicking elsewhere closes an empty comment editor without discarding typed drafts
+- In Pi fullscreen mode (Pi 1.11.0+), click a file in the left sidebar to switch files, use the mouse wheel to scroll the diff view, and click a diff line to select it; Ctrl+click another line to extend the selection into a comment range (use `c` to comment on it; ranges stay inside one file, and dragging still selects text for copying); clicking elsewhere closes an empty comment editor without discarding typed drafts
 - The left sidebar highlight follows the file at the top of the viewport once the selected file scrolls completely off screen
 - `C` to add or edit an overall diff comment; the selected file and hunk, if available, are sent as reference context, not as the comment's scope
 - `x` to delete a comment for the current line or selected range
