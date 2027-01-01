@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 2027-01-01
+
+### Features & UX
+
+- Add `m` keybinding to toggle a file-level reviewed mark in the sidebar with a green `✓` indicator, and prune deleted files on reload.
+- Highlight intraline character-level changes on paired remove/add lines, derived from the theme's `toolSuccessBg` / `toolErrorBg` and blended toward `success` / `error` foreground colors to preserve hue on dark and light themes. Disabled when the theme does not emit 24-bit RGB backgrounds.
+- Unify `README.md` Pi version requirements to `Pi 1.11.0+`.
+
 ## 0.4.0 2026-12-23
 
 - Require Pi 1.11.0 or newer and preserve leading `@` in `/diff` pathspecs and `/view` paths. Pi now inserts completed paths without the old `@` prefix.
