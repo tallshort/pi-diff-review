@@ -95,6 +95,21 @@ describe("deriveIntralineBgAnsi", () => {
     );
   });
 
+  it("blends toward theme accent fg when available to preserve hue", () => {
+    assert.equal(
+      deriveIntralineBgAnsi("\x1b[48;2;40;50;40m", "\x1b[38;2;80;200;120m"),
+      "\x1b[48;2;51;92;62m",
+    );
+    assert.equal(
+      deriveIntralineBgAnsi("\x1b[48;2;58;40;40m", "\x1b[38;2;230;100;100m"),
+      "\x1b[48;2;106;57;57m",
+    );
+    assert.equal(
+      deriveIntralineBgAnsi("\x1b[48;2;230;255;236m", "\x1b[38;2;26;127;55m"),
+      "\x1b[48;2;179;223;191m",
+    );
+  });
+
   it("returns undefined when theme bg is not truecolor RGB", () => {
     assert.equal(deriveIntralineBgAnsi(undefined), undefined);
     assert.equal(deriveIntralineBgAnsi("\x1b[48;5;22m"), undefined);

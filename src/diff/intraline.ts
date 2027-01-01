@@ -6,6 +6,7 @@ export type IntralineRange = {
 };
 
 const TRUECOLOR_BG_PATTERN = /\x1b\[48;2;(\d+);(\d+);(\d+)m/;
+const TRUECOLOR_FG_PATTERN = /\x1b\[38;2;(\d+);(\d+);(\d+)m/;
 
 /**
  * Pairs contiguous remove/add runs (same order as split view) and returns the
@@ -104,11 +105,13 @@ export function computeChangedRanges(
 
 /**
  * Derives a stronger same-hue truecolor background from a theme bg ANSI code.
- * Brightens on dark themes and darkens on light themes; returns undefined when
- * the theme does not emit a 24-bit RGB background sequence.
+ * When `accentFgAnsi` is a 24-bit RGB foreground code, blends toward it so the
+ * highlight keeps its hue instead of washing out toward gray on dark themes.
+ * Returns undefined when the theme does not emit a 24-bit RGB background.
  */
 export function deriveIntralineBgAnsi(
   baseBgAnsi: string | undefined,
+  accentFgAnsi?: string,
 ): string | undefined {
   const match = baseBgAnsi?.match(TRUECOLOR_BG_PATTERN);
   if (!match) return undefined;
@@ -117,6 +120,13 @@ export function deriveIntralineBgAnsi(
   const g = Number(match[2]);
   const b = Number(match[3]);
   const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+  const fgMatch = accentFgAnsi?.match(TRUECOLOR_FG_PATTERN);
+  if (fgMatch) {
+    const weight = luminance < 128 ? 0.28 : 0.25;
+    const blend = (base: number, target: number) =>
+      Math.max(0, Math.min(255, Math.round(base + (target - base) * weight)));
+    return `\x1b[48;2;${blend(r, Number(fgMatch[1]))};${blend(g, Number(fgMatch[2]))};${blend(b, Number(fgMatch[3]))}m`;
+  }
 
   const adjust = (channel: number) =>
     luminance < 128

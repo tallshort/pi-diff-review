@@ -2699,7 +2699,10 @@ export class ReviewComponent {
       const baseBgAnsi = this.getThemeBgAnsi(
         line.kind === "add" ? "toolSuccessBg" : "toolErrorBg",
       );
-      const intralineBg = deriveIntralineBgAnsi(baseBgAnsi);
+      const accentFgAnsi = (
+        this.theme as { getFgAnsi?: (color: string) => string }
+      ).getFgAnsi?.(line.kind === "add" ? "success" : "error");
+      const intralineBg = deriveIntralineBgAnsi(baseBgAnsi, accentFgAnsi);
       if (intralineBg) {
         highlighted = applyAnsiBgToRange(
           highlighted,
